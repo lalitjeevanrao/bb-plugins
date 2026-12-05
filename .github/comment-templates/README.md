@@ -23,7 +23,7 @@ Single source of truth for humans, agents, and the welcome Action ([welcome.yml]
 | `auto-new-pr` | [auto-new-pr.md](auto-new-pr.md) | `pr` | `action` | `false` | Posted automatically on `pull_request_target: opened` |
 | `auto-first-time-pr` | [auto-first-time-pr.md](auto-first-time-pr.md) | `pr` | `action` | `false` | Posted for first-time contributors (`FIRST_TIME_CONTRIBUTOR` / `FIRST_TIMER`) |
 | `a-issue-triage` | [a-issue-triage.md](a-issue-triage.md) | `issue` | `agent` | `true` | A **Needs your OK** design point needs Lalit's yes first |
-| `b-pr-review` | [b-pr-review.md](b-pr-review.md) | `pr` | `agent` | `false` | Posted after review; merge is always Lalit's |
+| `b-pr-review` | [b-pr-review.md](b-pr-review.md) | `pr` | `agent` | `true` | Review verdict goes to Lalit first; merge is always Lalit's |
 | `c-we-pushed` | [c-we-pushed.md](c-we-pushed.md) | `pr` | `agent` | `true` | Posted right after pushing fixes; pushing needs Lalit's yes first |
 | `d-issue-status` | [d-issue-status.md](d-issue-status.md) | `issue` | `bot` | `false` | Short status update linking the PR and head SHA |
 | `e-quiet-7-days` | [e-quiet-7-days.md](e-quiet-7-days.md) | `issue`, `pr` | `bot` | `false` | Check-in after 7 quiet days |

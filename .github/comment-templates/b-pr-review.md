@@ -2,7 +2,7 @@
 id: b-pr-review
 where: pr
 who: agent
-needs_owner: false
+needs_owner: true
 ---
 
 **Review, head `{sha}`.**

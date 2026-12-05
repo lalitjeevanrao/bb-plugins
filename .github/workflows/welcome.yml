@@ -116,17 +116,6 @@ jobs:
               });
             }
 
-            const toAdd = labels.filter((name) => !existingLabelNames.has(name));
-            if (toAdd.length > 0) {
-              await github.rest.issues.addLabels({
-                owner,
-                repo,
-                issue_number: issueNumber,
-                labels: toAdd,
-              });
-              core.info(`Added labels to #${issueNumber}: ${toAdd.join(', ')}`);
-            }
-
             await github.rest.issues.createComment({
               owner,
               repo,
@@ -134,3 +123,20 @@ jobs:
               body: commentBody,
             });
             core.info(`Posted welcome comment on #${issueNumber}.`);
+
+            const toAdd = labels.filter((name) => !existingLabelNames.has(name));
+            if (toAdd.length > 0) {
+              try {
+                await github.rest.issues.addLabels({
+                  owner,
+                  repo,
+                  issue_number: issueNumber,
+                  labels: toAdd,
+                });
+                core.info(`Added labels to #${issueNumber}: ${toAdd.join(', ')}`);
+              } catch (err) {
+                core.warning(
+                  `Failed to add labels (${toAdd.join(', ')}) to #${issueNumber}: ${err?.message || err}`,
+                );
+              }
+            }

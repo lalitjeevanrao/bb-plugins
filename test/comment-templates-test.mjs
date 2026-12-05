@@ -63,6 +63,9 @@ test('all 9 locked templates exist with valid frontmatter, footer, and no bare o
   const firstTime = loadTemplate('auto-first-time-pr');
   assert.equal(firstTime.meta.who, 'action');
   assert.equal(firstTime.meta.needs_owner, false);
+
+  const prReview = loadTemplate('b-pr-review');
+  assert.equal(prReview.meta.needs_owner, true, 'b-pr-review requires owner gate before posting verdict');
 });
 
 test('AUTO 1 (auto-new-issue) renders cleanly for bug, bug-with-versions, feature, and unlabelled', () => {
@@ -326,4 +329,14 @@ test('welcome.yml pins all actions by full SHA, uses no secrets, and never check
   assert.match(workflow, /contents:\s*read/);
   assert.match(workflow, /issues:\s*write/);
   assert.match(workflow, /pull-requests:\s*read/);
+
+  const commentIdx = workflow.indexOf('issues.createComment');
+  const labelsIdx = workflow.indexOf('issues.addLabels');
+  assert.ok(commentIdx > -1 && labelsIdx > -1, 'welcome.yml posts comment and adds labels');
+  assert.ok(commentIdx < labelsIdx, 'welcome comment is posted before addLabels');
+  assert.match(
+    workflow,
+    /try\s*\{[\s\S]*?issues\.addLabels[\s\S]*?\}\s*catch[\s\S]*?core\.warning/,
+    'addLabels is wrapped in try/catch with a warning so label failures never block welcome',
+  );
 });
