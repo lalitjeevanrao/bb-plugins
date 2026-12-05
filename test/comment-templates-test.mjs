@@ -325,5 +325,5 @@ test('welcome.yml pins all actions by full SHA, uses no secrets, and never check
   assert.ok(!workflow.includes('pull_request.head'), 'welcome.yml must never reference PR head ref');
   assert.match(workflow, /contents:\s*read/);
   assert.match(workflow, /issues:\s*write/);
-  assert.match(workflow, /pull-requests:\s*write/);
+  assert.match(workflow, /pull-requests:\s*read/);
 });
