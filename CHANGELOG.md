@@ -9,7 +9,7 @@
 
 ## [0.3.5] — 2026-12-05
 
-- Pi collector archives closed receipts automatically. From 224 entries it moves the oldest receipts that end in `capture_stopped` or `capture_truncated` into `~/.pi/agent/copilot-session-credits-archive/<session>/`, down to 192. The move is a hard link then unlink under `.capture-lock`. It never overwrites or deletes, and it never touches live, checkpoint-only or malformed receipts.
+- Pi collector archives closed receipts automatically. From 224 entries it moves the oldest receipts that end in `capture_stopped` or `capture_truncated` into `~/.pi/agent/copilot-session-credits-archive/<session>/`, down to 192. The move is a hard link then unlink under `.capture-lock`. It never overwrites or deletes, and it never touches live or malformed receipts. A receipt that has not been closed moves only under the crash-leftover rule below.
 - A full receipt folder no longer turns capture off for the session. Copilot calls still run, `/copilot-probe status` shows `collector-full`, and capture resumes on the next call once a slot is free. Missed calls stay marked as missing.
 - BB reads the archive shards of the thread's sessions, so totals survive archiving and each receipt counts once.
 - Receipts left by a crashed or killed Pi move to the archive once their process has provably exited (same machine; earlier boot, or no such process in the same boot and PID namespace) and they have been unchanged for 10 minutes. Older leftovers without a writer identity stay manual.

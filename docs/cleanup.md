@@ -46,7 +46,9 @@ To handle older unsealed leftovers:
 
 1. Stop **all** Pi processes, including BB-launched sessions. Only then can no process still be writing to a leftover.
 2. For each leftover you want to move, read its shard from the first row (`head -n 1 <file> | jq -r '.providerSession // ("h_" + .nativeSessionHash)'`).
-3. Move it without overwriting: `(umask 077 && mkdir -p "$archive/$shard") && mv -n "$file" "$archive/$shard/"`, with `archive="$HOME/.pi/agent/copilot-session-credits-archive"`. The `umask` keeps every folder it creates private; `mkdir -m 700 -p` would make only the last one private, and the collector refuses an archive that is not. Check the file is gone from the source afterwards: `mv -n` leaves it in place on a name collision.
+3. Create the shard folder: `(umask 077 && mkdir -p "$archive/$shard")`, with `archive="$HOME/.pi/agent/copilot-session-credits-archive"`. The `umask` keeps every folder it creates private; `mkdir -m 700 -p` would make only the last one private.
+4. Check the folders before moving: `ls -ld "$archive" "$archive/$shard"`. Both must start with `drwx------` and name your user. `mkdir -p` never changes a folder that already exists, so an archive made by older instructions can still be open to others, and BB does not read an archive that is not private. If a line starts with `l` (a symlink) or names another user, stop and move nothing. If it is your own real folder with other permissions, run `chmod 700` on it.
+5. Move it without overwriting: `mv -n "$file" "$archive/$shard/"`. Check the file is gone from the source afterwards: `mv -n` leaves it in place on a name collision.
 
 BB keeps counting moved leftovers. Their unfinished calls stay marked as missing.
 
