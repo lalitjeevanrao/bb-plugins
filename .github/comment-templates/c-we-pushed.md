@@ -15,6 +15,6 @@ needs_owner: true
 
 Your {parts} untouched. You stay author.
 
-**Next:** @{author}, check it, shout if anything off. Your 👍, then Lalit merges.
+**Next:** @{author}, please check it and shout if anything looks off. With your 👍, Lalit merges.
 
 🤖 Lalit's agent

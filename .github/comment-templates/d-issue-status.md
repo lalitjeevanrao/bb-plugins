@@ -7,6 +7,6 @@ needs_owner: false
 
 **Status:** {what happened}, see #{pr} (`{sha}`).
 
-**Waiting on:** {@author: 👍 | Lalit: review | CI}.
+**Waiting on:** {@author: your 👍, please | Lalit: review | CI}.
 
 🤖 Lalit's agent

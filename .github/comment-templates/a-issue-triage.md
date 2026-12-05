@@ -18,6 +18,6 @@ Proposal:
 - {option 1}
 - {option 2}
 
-**Next:** @{author}, reply OK here, or push back. Then {what we do}. Nothing pushed yet.
+**Next:** @{author}, please reply OK here, or push back. Then {what we do}. Nothing pushed yet.
 
 🤖 Lalit's agent

@@ -18,6 +18,6 @@ needs_owner: true
 
 **Non-blocking:** {docs, nits}. Version + CHANGELOG: Lalit does at release.
 
-**Next:** @{author}, {what we wait for}. Merge is Lalit's.
+**Next:** @{author}, please {what we need from you}. Merge is Lalit's.
 
 🤖 Lalit's agent

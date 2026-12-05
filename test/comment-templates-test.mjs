@@ -68,6 +68,34 @@ test('all 9 locked templates exist with valid frontmatter, footer, and no bare o
   assert.equal(prReview.meta.needs_owner, true, 'b-pr-review requires owner gate before posting verdict');
 });
 
+test('every template asking the author to act says "please" or "kindly"', () => {
+  const polite = /\b(please|kindly)\b/i;
+  let checkedNextOrWaiting = 0;
+
+  for (const tpl of listTemplates()) {
+    for (const line of tpl.body.split('\n')) {
+      if (/^\*\*(Next|Waiting on):\*\*/.test(line) && /@\{?author\}?|\byour\b/i.test(line)) {
+        checkedNextOrWaiting += 1;
+        assert.match(
+          line,
+          polite,
+          `${tpl.id}: "${line}" asks the author to act and must say "please" or "kindly"`,
+        );
+      }
+    }
+  }
+
+  assert.equal(checkedNextOrWaiting, 5, 'expected 5 Next/Waiting on lines asking the author to act (A–E)');
+
+  const bugRendered = renderAutoTemplate('auto-new-issue', {
+    author: 'demo-user',
+    labels: ['bug', 'plugin:home-hero'],
+    isBug: true,
+    hasVersions: false,
+  });
+  assert.match(bugRendered, polite, 'auto-new-issue bug prompt must say "please" or "kindly"');
+});
+
 test('AUTO 1 (auto-new-issue) renders cleanly for bug, bug-with-versions, feature, and unlabelled', () => {
   const bugMissingVersions = renderAutoTemplate('auto-new-issue', {
     author: 'demo-user',
@@ -77,7 +105,7 @@ test('AUTO 1 (auto-new-issue) renders cleanly for bug, bug-with-versions, featur
   });
   assert.equal(
     bugMissingVersions,
-    `Thanks @demo-user. Labelled bug, plugin:home-hero. Lalit looks ASAP.\nAdd BB version + plugin version pls.\n\n${FOOTER}`,
+    `Thanks @demo-user. Labelled bug, plugin:home-hero. Lalit looks ASAP.\nPlease add your BB version + plugin version.\n\n${FOOTER}`,
   );
   assert.ok(!bugMissingVersions.includes('{'));
   assert.equal(hasBareOwnerMention(bugMissingVersions), false);

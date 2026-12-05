@@ -12,6 +12,7 @@ Single source of truth for humans, agents, and the welcome Action ([welcome.yml]
 - Never a bare `@` for the owner (write "Lalit").
 - Every **Next:** names who acts next. Merge is Lalit's only — say so.
 - Promise "ASAP", never a day count.
+- Polite, not robotic: whenever we ask a person (or agent) to do something, say "please" or "kindly".
 - Own a mistake with a one-line `**Correction:**`.
 - Always end with a blank line then `🤖 Lalit's agent`.
 
