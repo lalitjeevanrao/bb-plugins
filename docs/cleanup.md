@@ -46,7 +46,9 @@ To handle older unsealed leftovers:
 
 1. Stop **all** Pi processes, including BB-launched sessions. Only then can no process still be writing to a leftover.
 2. For each leftover you want to move, read its shard from the first row (`head -n 1 <file> | jq -r '.providerSession // ("h_" + .nativeSessionHash)'`).
-3. Move it without overwriting: `mkdir -m 700 -p "$archive/$shard" && mv -n "$file" "$archive/$shard/"`, with `archive="$HOME/.pi/agent/copilot-session-credits-archive"`. Check the file is gone from the source afterwards: `mv -n` leaves it in place on a name collision.
+3. Create the shard folder: `(umask 077 && mkdir -p "$archive/$shard")`, with `archive="$HOME/.pi/agent/copilot-session-credits-archive"`. The `umask` keeps every folder it creates private; `mkdir -m 700 -p` would make only the last one private.
+4. Check the folders before moving: `ls -ld "$archive" "$archive/$shard"`. Both must start with `drwx------` and name your user. `mkdir -p` never changes a folder that already exists, so an archive made by older instructions can still be open to others, and BB does not read an archive that is not private. If a line starts with `l` (a symlink) or names another user, stop and move nothing. If it is your own real folder with other permissions, run `chmod 700` on it.
+5. Move it without overwriting: `mv -n "$file" "$archive/$shard/"`. Check the file is gone from the source afterwards: `mv -n` leaves it in place on a name collision.
 
 BB keeps counting moved leftovers. Their unfinished calls stay marked as missing.
 
@@ -55,6 +57,10 @@ BB keeps counting moved leftovers. Their unfinished calls stay marked as missing
 Nothing deletes archived receipts. Each receipt is at most 1 MiB, and most are a few KiB to a few dozen KiB. A heavy user writes about 25–30 receipts a day, which adds roughly 1 MiB a day. To reclaim space, stop all Pi processes and move or remove whole shards you no longer need; BB then stops counting them.
 
 BB reads at most 4096 entries per shard. Each refresh reads at most 8 MiB of receipts that are not already in its memory, which holds up to 64 MiB. A long thread may show **Missing data** for a few refreshes after BB starts, until everything is cached. The collector never moves a receipt into a shard that already has 4096 entries; such receipts stay in the capture folder. A thread whose receipts exceed 64 MiB, or a shard over 4096 entries, keeps showing **Missing data** instead of a partial total.
+
+## BB bridge sessions
+
+Receipts written before v0.3.4 for a `thr_<id>` session carry `providerSession: null`. BB matches them to their thread through the header of `~/.bb/pi-bridge-sessions/thr_<id>.jsonl` (or `$BB_PI_BRIDGE_SESSION_DIR`). Newer BB versions keep Pi bridge sessions in `~/.bb/plugins/provider-pi/bridge-data/sessions/`, but they are named `pi_<uuid>` and never needed for this. Keep the old `~/.bb/pi-bridge-sessions` folder: deleting it makes those older receipts unmatched, and their threads lose that part of their totals.
 
 ## Old manual archives
 
