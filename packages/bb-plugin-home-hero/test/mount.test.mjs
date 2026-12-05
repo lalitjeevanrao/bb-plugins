@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { JSDOM } from "jsdom";
-import { DEFAULT_GREETING_FONT, formatGreeting } from "../greeting.ts";
+import { formatGreeting } from "../greeting.ts";
 import { HERO_ID } from "../hero.mjs";
 import { mountHomeHero } from "../hero-mount.mjs";
 
@@ -56,7 +56,7 @@ test("mounts when a home target arrives after starting on a thread", async () =>
 });
 
 test("picks a new greeting, font, and effect across home -> thread -> home", async () => {
-  const { doc, cleanup } = setup(HOME);
+  const { doc, cleanup } = setup(HOME, { displayName: "Alex", iconDataUrl: null, randomizeFont: true });
   try {
     await tick();
     assert.ok(doc.getElementById(HERO_ID));
@@ -104,6 +104,9 @@ test("applies a changed appearance when the home target comes back", async () =>
 });
 
 test("each switch applies independently and preserves the other choice", async () => {
+  const realRandom = Math.random;
+  // Pin Math.random so random font picks Georgia (index 1 of 5), distinct from Palatino.
+  Math.random = () => 0.25;
   const { doc, state, cleanup } = setup(HOME);
   try {
     Object.defineProperty(doc, "visibilityState", { value: "visible" });
@@ -114,29 +117,39 @@ test("each switch applies independently and preserves the other choice", async (
     };
     await tick();
     const initial = greeting(doc);
+    const initialText = initial.textContent;
     const initialEffect = entranceEffect(doc);
     assert.ok(initialEffect);
-    await refresh({});
-    assert.equal(greeting(doc), initial, "refreshing the same appearance leaves the greeting mounted");
-    assert.equal(entranceEffect(doc), initialEffect);
+    assert.equal(initial.style.fontFamily, "", "random font off uses split look by default");
+    assert.equal(initial.querySelector(".bb-hero-name")?.textContent, "Alex");
 
     await refresh({ randomizeFont: false });
-    const probe = doc.createElement("div");
-    probe.style.fontFamily = DEFAULT_GREETING_FONT;
-    assert.equal(greeting(doc).style.fontFamily, probe.style.fontFamily);
-    assert.equal(greeting(doc).textContent, initial.textContent);
+    assert.equal(greeting(doc), initial, "refreshing with random font off leaves the greeting mounted without replay");
+    assert.equal(entranceEffect(doc), initialEffect);
 
-    await refresh({ randomizeFont: true, randomizeGreeting: false });
-    assert.equal(greeting(doc).style.fontFamily, initial.style.fontFamily);
+    await refresh({ randomizeFont: true });
+    const randomFont = greeting(doc).style.fontFamily;
+    assert.notEqual(randomFont, "");
+    assert.equal(greeting(doc).children.length, 0);
+    assert.equal(greeting(doc).textContent, initialText);
+
+    await refresh({ randomizeFont: false, randomizeGreeting: false });
     const fixedGreeting = formatGreeting(new Date().getHours(), "Alex");
+    assert.equal(greeting(doc).style.fontFamily, "");
+    assert.equal(greeting(doc).querySelector(".bb-hero-name")?.textContent, "Alex");
     assert.equal(greeting(doc).textContent, fixedGreeting);
     assert.equal(entranceEffect(doc), initialEffect);
+
+    await refresh({ randomizeFont: true });
+    assert.equal(greeting(doc).style.fontFamily, randomFont);
+    assert.equal(greeting(doc).textContent, fixedGreeting);
 
     await refresh({ animateGreeting: false });
     assert.equal(entranceEffect(doc), null);
     assert.equal(greeting(doc).textContent, fixedGreeting);
-    assert.equal(greeting(doc).style.fontFamily, initial.style.fontFamily);
+    assert.equal(greeting(doc).style.fontFamily, randomFont);
   } finally {
+    Math.random = realRandom;
     cleanup();
   }
 });

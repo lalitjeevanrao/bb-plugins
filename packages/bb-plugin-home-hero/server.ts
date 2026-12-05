@@ -17,8 +17,8 @@ export default function plugin(bb: BbPluginApi) {
     randomizeFont: {
       type: "boolean",
       label: "Randomize font",
-      description: "Pick a font each time you open Home. Turn off to use Palatino.",
-      default: true,
+      description: "Pick a font for the whole greeting each time you open Home. Off keeps the default Palatino italic and Georgia small-caps look.",
+      default: false,
     },
     randomizeGreeting: {
       type: "boolean",
@@ -51,7 +51,7 @@ export default function plugin(bb: BbPluginApi) {
     return appearanceSchema.parse({
       displayName: typeof displayName === "string" ? displayName.trim().slice(0, MAX_DISPLAY_NAME) : "",
       iconDataUrl: readIcon(),
-      randomizeFont: randomizeFont !== false,
+      randomizeFont: randomizeFont === true,
       randomizeGreeting: randomizeGreeting !== false,
       animateGreeting: animateGreeting !== false,
     });

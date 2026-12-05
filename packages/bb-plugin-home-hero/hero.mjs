@@ -1,4 +1,4 @@
-import { DEFAULT_GREETING_FONT, formatGreeting } from "./greeting.ts";
+import { formatGreeting } from "./greeting.ts";
 
 export const HERO_ID = "bb-hero";
 const STYLE_ID = "bb-hero-style";
@@ -16,11 +16,17 @@ const CSS = `
 [${COLUMN_ATTR}]{min-height:100%;flex:1 1 0%;justify-content:safe center;padding-top:max(10vh,4rem);padding-bottom:4vh}
 #${HERO_ID}{display:flex;align-items:center;justify-content:center;gap:.875rem;max-width:min(100%,52rem);margin:0 auto 1.75rem;padding:0 1rem;text-align:center;user-select:none}
 #${HERO_ID} .bb-hero-icon{width:3.25rem;height:3.25rem;border-radius:.9rem;object-fit:cover;flex:none}
-#${HERO_ID} .bb-hero-greeting{font-size:clamp(24px,6vw,37px);font-style:italic;line-height:1.15;opacity:.85;overflow-wrap:anywhere;min-width:0}
+#${HERO_ID} .bb-hero-greeting{font-size:clamp(24px,6vw,37px);line-height:1.15;opacity:.85;overflow-wrap:anywhere;min-width:0}
+#${HERO_ID} .bb-hero-hello{font-family:Palatino,'Palatino Linotype',serif;font-style:italic}
+#${HERO_ID} .bb-hero-name{font-family:Georgia,serif;font-weight:400;font-variant:small-caps}
+#${HERO_ID} .bb-hero-single{font-style:italic}
 
 @media (prefers-reduced-motion: no-preference) {
   #${HERO_ID}[${EFFECT_ATTR}="typewriter"] {
     animation: bb-hero-in ${TYPE_DELAY_MS}ms ease-in-out backwards;
+  }
+  #${HERO_ID}[${EFFECT_ATTR}]:not([${EFFECT_ATTR}="typewriter"]) .bb-hero-icon {
+    animation: bb-hero-in 800ms ease-in-out backwards;
   }
   #${HERO_ID} .bb-hero-greeting {
     animation: var(--bb-hero-entrance, none) 800ms ease-in-out backwards;
@@ -107,7 +113,7 @@ function registryFor(doc) {
  * disposer tied to one owner: re-rendering replaces the previous hero, and the
  * DOM is only removed once the last mounted owner has disposed.
  * @param {Document} doc
- * @param {{ displayName?: string, iconDataUrl?: string | null, hours?: number, label?: string, fontFamily?: string, effect?: string | null, reducedMotion?: boolean }} [options]
+ * @param {{ displayName?: string, iconDataUrl?: string | null, hours?: number, label?: string, fontFamily?: string | null, effect?: string | null, reducedMotion?: boolean }} [options]
  * @returns {() => void}
  */
 export function applyHero(doc, {
@@ -115,7 +121,7 @@ export function applyHero(doc, {
   iconDataUrl = null,
   hours = new Date().getHours(),
   label,
-  fontFamily = DEFAULT_GREETING_FONT,
+  fontFamily = null,
   effect = "typewriter",
   reducedMotion = false,
 } = {}) {
@@ -125,11 +131,11 @@ export function applyHero(doc, {
   registry.owners += 1;
   registry.cleanup?.();
   registry.cleanup = render(doc, column, {
-    displayName: String(displayName ?? ""),
+    displayName: String(displayName ?? "").trim(),
     iconDataUrl,
     hours,
     label,
-    fontFamily,
+    fontFamily: fontFamily || null,
     effect: reducedMotion ? null : effect,
   });
 
@@ -150,6 +156,9 @@ function render(doc, column, { displayName, iconDataUrl, hours, label, fontFamil
   const frame = view?.requestAnimationFrame?.bind(view);
   const canType = effect === "typewriter" && Boolean(frame);
   const full = formatGreeting(hours, displayName, label);
+  const helloText = displayName ? full.slice(0, full.length - displayName.length) : full;
+  const characters = Array.from(full);
+  const helloChars = Array.from(helloText);
 
   let style = doc.getElementById(STYLE_ID);
   if (!style) {
@@ -173,14 +182,45 @@ function render(doc, column, { displayName, iconDataUrl, hours, label, fontFamil
   }
   const greeting = doc.createElement("div");
   greeting.className = "bb-hero-greeting";
-  greeting.style.fontFamily = fontFamily;
   if (canType) {
     greeting.classList.add("bb-hero-typing");
   } else if (effect && effect !== "typewriter") {
     greeting.style.setProperty("--bb-hero-entrance", `bb-hero-${effect}`);
   }
-  const text = doc.createTextNode(canType ? "" : full);
-  greeting.append(text);
+
+  /** @type {(length: number) => void} */
+  let setText;
+  if (fontFamily) {
+    greeting.classList.add("bb-hero-single");
+    greeting.style.fontFamily = fontFamily;
+    const text = doc.createTextNode("");
+    greeting.append(text);
+    setText = length => {
+      text.data = characters.slice(0, length).join("");
+    };
+  } else {
+    const hello = doc.createElement("span");
+    hello.className = "bb-hero-hello";
+    const name = doc.createElement("span");
+    name.className = "bb-hero-name";
+    greeting.append(hello, name);
+    setText = length => {
+      if (length <= helloChars.length) {
+        hello.textContent = characters.slice(0, length).join("");
+        name.textContent = "";
+        return;
+      }
+      hello.textContent = helloText;
+      name.textContent = characters.slice(helloChars.length, length).join("");
+    };
+  }
+  let painted = -1;
+  const paint = length => {
+    if (length === painted) return;
+    painted = length;
+    setText(length);
+  };
+  paint(canType ? 0 : characters.length);
   hero.append(greeting);
 
   column.prepend(hero);
@@ -190,17 +230,12 @@ function render(doc, column, { displayName, iconDataUrl, hours, label, fontFamil
   let disposed = false;
   if (canType) {
     // The centered flex row grows as characters appear, pushing the icon outward.
-    const characters = Array.from(full);
     const started = Date.now() + TYPE_DELAY_MS;
-    let painted = 0;
     const tick = () => {
       if (disposed) return;
       const progress = Math.min(1, Math.max(0, (Date.now() - started) / TYPE_MS));
       const length = progress > 0 ? Math.max(1, Math.round(characters.length * progress)) : 0;
-      if (length !== painted) {
-        painted = length;
-        text.data = characters.slice(0, length).join("");
-      }
+      paint(length);
       if (progress < 1) queued = frame(tick);
     };
     queued = frame(tick);

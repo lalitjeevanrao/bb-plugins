@@ -4,7 +4,7 @@ A greeting at the top of BB's home screen, with an optional name and an optional
 
 ![Home Hero greeting above the home composer](docs/screenshots/home-hero.png)
 
-Each time you open Home, Home Hero picks a greeting, a font for the whole phrase, and an entrance effect. The pool has 30 English greetings, five font stacks, and 11 effects including the classic typewriter.
+Each time you open Home, Home Hero picks a greeting from 30 English phrases and an entrance effect from 11 animations (including the classic typewriter). By default it keeps the split Palatino italic greeting and Georgia small-caps name; an optional setting rotates five local font stacks for the whole phrase.
 
 ## Install
 
@@ -20,7 +20,7 @@ From a clone: `bb plugin install .` inside this directory.
 
 **Greeting name** — up to 80 characters, trimmed. Leave it blank for a greeting without a name.
 
-**Randomize font** — on by default. Turn it off to use Palatino for the whole phrase.
+**Randomize font** — off by default. Turn it on to pick a font from five local font stacks for the whole phrase each time you open Home. When off, the greeting uses Palatino italic and the name uses Georgia small-caps.
 
 **Randomize greeting** — on by default. Turn it off to use **Morning**, **Afternoon** or **Evening** based on local time.
 
@@ -37,7 +37,7 @@ The icon never enters this repository. Uploading sends the file over BB's existi
 ## Compatibility and limits
 
 - The hero is placed at the top of BB's home composer column. If BB changes that layout, the plugin leaves the page usable and logs nothing visible; the greeting simply does not appear until the selector is updated.
-- Greeting wording is English, 24-hour clock local time.
+- Greeting wording is English (with 24-hour clock local time for time-of-day phrases).
 - The host-rendered "Home hero" section heading is hidden with scoped CSS while the plugin is enabled; there is no page-wide styling.
 
 ## Development

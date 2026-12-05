@@ -10,9 +10,9 @@ People who spend the day in BB and want the home screen to feel like theirs, wit
 
 ## What it does
 
-- Rotates 30 English greetings and five font stacks as you open Home. The entire phrase shares one typeface.
+- Rotates 30 English greetings as you open Home, keeping the Palatino italic greeting and Georgia small-caps name by default.
 - Picks from 11 greeting entrance effects, including the classic typewriter. A setting controls animation, and reduced-motion preferences skip it.
-- Separate settings let you use a fixed Palatino font or a greeting based on the local clock.
+- Separate settings let you turn on five rotating local font stacks (off by default) or switch back to time-of-day greetings based on the local clock.
 - Optional display name from settings, trimmed and limited to 80 characters.
 - Optional PNG/JPEG/WebP icon up to 256 KiB, decoded in the browser and structurally validated on the plugin server.
 - Removes the host's own empty section heading while enabled.

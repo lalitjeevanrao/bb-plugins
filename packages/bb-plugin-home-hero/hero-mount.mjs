@@ -83,7 +83,7 @@ export function mountHomeHero({
     const displayName = appearance.displayName ?? "";
     const iconDataUrl = appearance.iconDataUrl ?? null;
     const label = appearance.randomizeGreeting === false ? greetingFor(hours) : greeting.label;
-    const fontFamily = appearance.randomizeFont === false ? undefined : greeting.fontFamily;
+    const fontFamily = appearance.randomizeFont === true ? greeting.fontFamily : null;
     const effect = appearance.animateGreeting === false ? null : greeting.effect;
     const key = JSON.stringify([displayName, iconDataUrl, label, fontFamily, effect]);
     const hero = doc.getElementById(HERO_ID);

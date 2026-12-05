@@ -36,7 +36,7 @@ const GREETING_FONTS = [
   "'Courier New', 'Liberation Mono', monospace",
 ];
 
-const GREETING_EFFECTS = [
+export const GREETING_EFFECTS = [
   "typewriter",
   "fade",
   "rise",
