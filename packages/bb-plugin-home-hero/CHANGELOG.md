@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.1.5
+
+- Added **Entrance effect** setting — **Random** by default, or pin any of the
+  11 effects (such as **Typewriter (left to right)**). Upgrading from 0.1.4
+  changes nothing until you pick an effect (#31, #32).
+
 ## 0.1.4
 
 - Each visit to Home now rotates through 30 English greetings and 11 entrance
