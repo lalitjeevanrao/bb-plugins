@@ -344,6 +344,100 @@ test('old PR with a 1-hour-old inline review-thread reply gets no E', async () =
   assert.equal(createdComments.length, 0);
 });
 
+test('reactions on owner comments count as activity and author turn; owner/bot reactions are ignored', async () => {
+  // 1. Owner asked 8 days ago + author 👍 reaction 2 days ago -> no E.
+  const recentReactionPr = makePr({
+    number: 80,
+    created_at: isoBefore(12 * DAY_MS),
+    comments: [
+      { id: 500, user: { login: DEFAULT_OWNER, type: 'User' }, created_at: isoBefore(8 * DAY_MS), body: 'Can we push this small fix? Your 👍, please.' },
+    ],
+    reactions: [
+      { user: { login: 'demo-user', type: 'User' }, content: '+1', created_at: isoBefore(2 * DAY_MS) },
+    ],
+  });
+  assert.deepEqual(pickQuiet([recentReactionPr], NOW), []);
+  assert.equal(evaluateItem(recentReactionPr, NOW).reason, 'active-within-window');
+
+  // 2. Owner asked 8 days ago + author 👍 reaction 7+ days ago and nothing since -> E with "review".
+  const oldReactionPr = makePr({
+    number: 81,
+    created_at: isoBefore(12 * DAY_MS),
+    comments: [
+      { id: 501, user: { login: DEFAULT_OWNER, type: 'User' }, created_at: isoBefore(8 * DAY_MS), body: 'Does this look good? Your 👍, please.' },
+    ],
+    reactions: [
+      { user: { login: 'demo-user', type: 'User' }, content: '+1', created_at: isoBefore(7 * DAY_MS) },
+    ],
+  });
+  const [oldReactionDraft] = pickQuiet([oldReactionPr], NOW);
+  assert.equal(oldReactionDraft.number, 81);
+  assert.equal(oldReactionDraft.waitingOn, 'review');
+  assert.equal(
+    oldReactionDraft.body,
+    `Update @demo-user: not forgotten. Thanks for your patience.\n\n**Waiting on:** review.\n\n${FOOTER}`,
+  );
+
+  // 3. Reaction by owner or bot is ignored (does not reset quiet clock or flip turn).
+  const ownerAndBotReactionsPr = makePr({
+    number: 82,
+    created_at: isoBefore(12 * DAY_MS),
+    comments: [
+      { id: 502, user: { login: DEFAULT_OWNER, type: 'User' }, created_at: isoBefore(8 * DAY_MS), body: 'Waiting for your OK.' },
+    ],
+    reactions: [
+      { user: { login: DEFAULT_OWNER, type: 'User' }, content: '+1', created_at: isoBefore(DAY_MS) },
+      { user: { login: 'github-actions[bot]', type: 'Bot' }, content: '+1', created_at: isoBefore(HOUR_MS) },
+    ],
+  });
+  const [ignoredReactionDraft] = pickQuiet([ownerAndBotReactionsPr], NOW);
+  assert.equal(ignoredReactionDraft.number, 82);
+  assert.equal(ignoredReactionDraft.waitingOn, WAITING_ON_AUTHOR);
+
+  // 4. End-to-end runQuietCheck paginates reactions.listForIssueComment on owner comments only.
+  const fetchedCommentIds = [];
+  const createdComments = [];
+  const fakeGithub = {
+    paginate: async (fn, params) => fn(params),
+    rest: {
+      issues: {
+        listForRepo: async () => [makePr({ number: 83, created_at: isoBefore(12 * DAY_MS) })],
+        listComments: async () => [
+          { id: 601, user: { login: 'demo-user', type: 'User' }, created_at: isoBefore(11 * DAY_MS), body: 'Opened PR' },
+          { id: 602, user: { login: DEFAULT_OWNER, type: 'User' }, created_at: isoBefore(8 * DAY_MS), body: 'OK to push?' },
+        ],
+        createComment: async (params) => {
+          createdComments.push(params);
+        },
+      },
+      pulls: {
+        list: async () => [{ number: 83, head: { sha: 'cafebabe' } }],
+        listReviews: async () => [],
+        listReviewComments: async () => [],
+        listCommits: async () => [],
+      },
+      reactions: {
+        listForIssueComment: async (params) => {
+          fetchedCommentIds.push(params.comment_id);
+          return [{ user: { login: 'demo-user', type: 'User' }, content: '+1', created_at: isoBefore(2 * DAY_MS) }];
+        },
+      },
+    },
+  };
+
+  const result = await runQuietCheck({
+    github: fakeGithub,
+    owner: DEFAULT_OWNER,
+    repo: 'bb-plugins',
+    dryRun: false,
+    now: NOW,
+    logger: { info() {}, error() {} },
+  });
+  assert.deepEqual(fetchedCommentIds, [602], 'must fetch reactions for owner comments only');
+  assert.equal(result.candidates.length, 0, 'recent author reaction must suppress E');
+  assert.equal(createdComments.length, 0);
+});
+
 test('isDryRun defaults true on workflow_dispatch and false on schedule', () => {
   assert.equal(isDryRun({ eventName: 'schedule' }), false);
   assert.equal(isDryRun({ eventName: 'workflow_dispatch' }), true);

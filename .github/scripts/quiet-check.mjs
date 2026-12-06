@@ -23,6 +23,38 @@ function isBotActor(user) {
   return typeof login === 'string' && login.toLowerCase().endsWith('[bot]');
 }
 
+function collectNonOwnerReactions(item, owner = DEFAULT_OWNER) {
+  const ownerLower = String(owner || DEFAULT_OWNER).toLowerCase();
+  const raw = [];
+  if (Array.isArray(item?.reactions)) {
+    raw.push(...item.reactions);
+  }
+  for (const comment of item?.comments || []) {
+    if (
+      comment?.user?.login?.toLowerCase() === ownerLower &&
+      Array.isArray(comment?.reactions)
+    ) {
+      raw.push(...comment.reactions);
+    }
+  }
+  for (const reviewComment of item?.reviewComments || []) {
+    if (
+      reviewComment?.user?.login?.toLowerCase() === ownerLower &&
+      Array.isArray(reviewComment?.reactions)
+    ) {
+      raw.push(...reviewComment.reactions);
+    }
+  }
+
+  return raw.filter((reaction) => {
+    const user = reaction?.user;
+    if (!user?.login || typeof user.login !== 'string') return false;
+    if (isBotActor(user)) return false;
+    if (user.login.toLowerCase() === ownerLower) return false;
+    return true;
+  });
+}
+
 function toTimestamp(value) {
   if (value instanceof Date) {
     const ms = value.getTime();
@@ -83,7 +115,7 @@ export function hasRecentQuietComment(
   return false;
 }
 
-export function lastActivityTimestamp(item) {
+export function lastActivityTimestamp(item, owner = DEFAULT_OWNER) {
   const createdMs = toTimestamp(item?.created_at);
   if (createdMs === null) return null;
 
@@ -103,6 +135,9 @@ export function lastActivityTimestamp(item) {
   }
   for (const reviewComment of item.reviewComments || []) {
     consider(reviewComment?.created_at);
+  }
+  for (const reaction of collectNonOwnerReactions(item, owner)) {
+    consider(reaction?.created_at);
   }
   for (const commit of item.commits || []) {
     consider(
@@ -137,7 +172,10 @@ export function hasFailingOrPendingChecks(item) {
   return false;
 }
 
-export function latestActivityActor(item, { templatesDir = DEFAULT_TEMPLATES_DIR } = {}) {
+export function latestActivityActor(
+  item,
+  { owner = DEFAULT_OWNER, templatesDir = DEFAULT_TEMPLATES_DIR } = {},
+) {
   let latestMs = toTimestamp(item?.created_at);
   const itemAuthor = item?.user?.login ?? item?.author;
   let latestLogin =
@@ -166,6 +204,9 @@ export function latestActivityActor(item, { templatesDir = DEFAULT_TEMPLATES_DIR
   for (const reviewComment of item?.reviewComments || []) {
     consider(reviewComment?.created_at, reviewComment?.user, reviewComment?.body);
   }
+  for (const reaction of collectNonOwnerReactions(item, owner)) {
+    consider(reaction?.created_at, reaction?.user, '');
+  }
 
   return latestLogin;
 }
@@ -176,7 +217,7 @@ export function determineWaitingOn(
   { templatesDir = DEFAULT_TEMPLATES_DIR } = {},
 ) {
   const ownerLower = String(owner || DEFAULT_OWNER).toLowerCase();
-  const lastActor = latestActivityActor(item, { templatesDir });
+  const lastActor = latestActivityActor(item, { owner, templatesDir });
   if (lastActor === ownerLower) {
     return WAITING_ON_AUTHOR;
   }
@@ -249,7 +290,7 @@ export function evaluateItem(
     return { post: false, reason: 'recent-quiet-comment' };
   }
 
-  const lastMs = lastActivityTimestamp(item);
+  const lastMs = lastActivityTimestamp(item, owner);
   if (lastMs === null) {
     return { post: false, reason: 'missing-timestamp' };
   }
@@ -387,12 +428,47 @@ export async function runQuietCheck({
         }
       }
 
+      const ownerLower = String(owner || DEFAULT_OWNER).toLowerCase();
+      const reactions = [];
+
+      if (github.rest.reactions?.listForIssueComment) {
+        for (const comment of comments) {
+          if (comment?.user?.login?.toLowerCase() !== ownerLower || comment?.id == null) continue;
+          if (comment?.reactions?.total_count === 0) continue;
+          const commentReactions = await github.paginate(github.rest.reactions.listForIssueComment, {
+            owner,
+            repo,
+            comment_id: comment.id,
+            per_page: 100,
+          });
+          reactions.push(...commentReactions);
+        }
+      }
+
+      if (isPullRequest && github.rest.reactions?.listForPullRequestReviewComment) {
+        for (const reviewComment of reviewComments) {
+          if (reviewComment?.user?.login?.toLowerCase() !== ownerLower || reviewComment?.id == null) continue;
+          if (reviewComment?.reactions?.total_count === 0) continue;
+          const rcReactions = await github.paginate(
+            github.rest.reactions.listForPullRequestReviewComment,
+            {
+              owner,
+              repo,
+              comment_id: reviewComment.id,
+              per_page: 100,
+            },
+          );
+          reactions.push(...rcReactions);
+        }
+      }
+
       enriched.push({
         ...item,
         isPullRequest,
         comments,
         reviews,
         reviewComments,
+        reactions,
         commits,
         checkRuns,
         combinedStatus,
