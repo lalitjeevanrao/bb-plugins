@@ -7,6 +7,10 @@
 - Composer Auto-collapse: focus-out and idle collapse that keeps drafts.
 - Credits keep their unprefixed tags; the new plugins use `home-hero/` and `composer-autocollapse/` tag prefixes.
 
+## [0.3.6] — 2026-12-06
+
+- Fixed: pinned `cross-spawn` to ^7.1.2 to clear security advisories from the plugin SDK (#34). Build-time only; no change at runtime.
+
 ## [0.3.5] — 2026-12-05
 
 - Pi collector archives closed receipts automatically. From 224 entries it moves the oldest receipts that end in `capture_stopped` or `capture_truncated` into `~/.pi/agent/copilot-session-credits-archive/<session>/`, down to 192. The move is a hard link then unlink under `.capture-lock`. It never overwrites or deletes, and it never touches live or malformed receipts. A receipt that has not been closed moves only under the crash-leftover rule below.
