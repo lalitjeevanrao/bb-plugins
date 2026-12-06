@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.1.6
+
+- Fixed: pinned `cross-spawn` to ^7.1.2 to clear security advisories from the
+  plugin SDK (#34). Users get the patched dependency.
+
 ## 0.1.5
 
 - Added **Entrance effect** setting — **Random** by default, or pin any of the
