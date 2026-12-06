@@ -59,6 +59,18 @@ function commitTimestamp(commit) {
   );
 }
 
+function isBotCommit(commit) {
+  const authorLogin = commit?.author?.login;
+  if (typeof authorLogin === 'string' && authorLogin) {
+    return isBotActor(commit.author);
+  }
+  const committerLogin = commit?.committer?.login;
+  if (typeof committerLogin === 'string' && committerLogin && committerLogin !== 'web-flow') {
+    return isBotActor(commit.committer);
+  }
+  return false;
+}
+
 function isOwnerOrBotCommit(commit, ownerLower) {
   const authorLogin = commit?.author?.login;
   if (typeof authorLogin === 'string' && authorLogin) {
@@ -188,18 +200,22 @@ export function lastActivityTimestamp(item, owner = DEFAULT_OWNER) {
   };
 
   for (const comment of item.comments || []) {
+    if (isBotActor(comment?.user)) continue;
     consider(comment?.created_at);
   }
   for (const review of item.reviews || []) {
+    if (review?.state === 'PENDING' || isBotActor(review?.user)) continue;
     consider(review?.submitted_at ?? review?.created_at);
   }
   for (const reviewComment of item.reviewComments || []) {
+    if (isBotActor(reviewComment?.user)) continue;
     consider(reviewComment?.created_at);
   }
   for (const reaction of collectNonOwnerReactions(item, owner)) {
     consider(reaction?.created_at);
   }
   for (const commit of item.commits || []) {
+    if (isBotCommit(commit)) continue;
     const ms = commitTimestamp(commit);
     if (ms !== null && ms > latest) {
       latest = ms;
@@ -403,6 +419,10 @@ export function determineWaitingOn(
   }
   if (hasWaitingOnAuthor) {
     return WAITING_ON_AUTHOR;
+  }
+
+  if (hasAuthorAnsweredAfterOwner(item, owner, { templatesDir })) {
+    return determineOwnerOrCiWaitingOn(item, owner);
   }
 
   const ownerLower = String(owner || DEFAULT_OWNER).toLowerCase();
@@ -676,9 +696,9 @@ export async function runQuietCheck({
     }
 
     const existingLabels = getLabelNames(item);
-    let swapped = true;
+    let hasNeedsOwner = existingLabels.has(LABEL_NEEDS_OWNER);
 
-    if (!existingLabels.has(LABEL_NEEDS_OWNER) && github.rest.issues?.addLabels) {
+    if (!hasNeedsOwner && github.rest.issues?.addLabels) {
       try {
         await github.rest.issues.addLabels({
           owner,
@@ -686,8 +706,8 @@ export async function runQuietCheck({
           issue_number: item.number,
           labels: [LABEL_NEEDS_OWNER],
         });
+        hasNeedsOwner = true;
       } catch (err) {
-        swapped = false;
         warn(
           logger,
           `Failed to add label ${LABEL_NEEDS_OWNER} to #${item.number}: ${err?.message || err}`,
@@ -695,7 +715,7 @@ export async function runQuietCheck({
       }
     }
 
-    if (github.rest.issues?.removeLabel) {
+    if (hasNeedsOwner && github.rest.issues?.removeLabel) {
       try {
         await github.rest.issues.removeLabel({
           owner,
@@ -703,20 +723,16 @@ export async function runQuietCheck({
           issue_number: item.number,
           name: LABEL_WAITING_ON_AUTHOR,
         });
+        logger.info(
+          `Swapped label ${LABEL_WAITING_ON_AUTHOR} -> ${LABEL_NEEDS_OWNER} on #${item.number}.`,
+        );
+        swappedLabels.push(item.number);
       } catch (err) {
-        swapped = false;
         warn(
           logger,
           `Failed to remove label ${LABEL_WAITING_ON_AUTHOR} from #${item.number}: ${err?.message || err}`,
         );
       }
-    }
-
-    if (swapped) {
-      logger.info(
-        `Swapped label ${LABEL_WAITING_ON_AUTHOR} -> ${LABEL_NEEDS_OWNER} on #${item.number}.`,
-      );
-      swappedLabels.push(item.number);
     }
   }
 

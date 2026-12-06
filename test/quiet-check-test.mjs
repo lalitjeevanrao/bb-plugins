@@ -579,7 +579,7 @@ test('runQuietCheck swaps waiting-on-author -> needs-owner and only warns on lab
     labels: [{ name: LABEL_WAITING_ON_AUTHOR }],
   });
 
-  function makeGithub({ failLabels = false } = {}) {
+  function makeGithub({ failAdd = false, failRemove = false } = {}) {
     const added = [];
     const removed = [];
     const comments = [];
@@ -596,11 +596,11 @@ test('runQuietCheck swaps waiting-on-author -> needs-owner and only warns on lab
             { id: 701, user: { login: 'demo-user', type: 'User' }, created_at: isoBefore(8 * DAY_MS), body: 'Yes!' },
           ],
           addLabels: async (params) => {
-            if (failLabels) throw new Error('label add 403');
+            if (failAdd) throw new Error('label add 403');
             added.push(params);
           },
           removeLabel: async (params) => {
-            if (failLabels) throw new Error('label remove 404');
+            if (failRemove) throw new Error('label remove 404');
             removed.push(params);
           },
           createComment: async (params) => {
@@ -643,19 +643,108 @@ test('runQuietCheck swaps waiting-on-author -> needs-owner and only warns on lab
   assert.equal(liveGh.comments.length, 1);
   assert.ok(liveGh.comments[0].body.includes('**Waiting on:** review.'));
 
-  // Label add/remove failure only warns and never blocks posting E or fails the job.
-  const warnings = [];
-  const warnGh = makeGithub({ failLabels: true });
-  const warnRes = await runQuietCheck({
-    github: warnGh,
+  // Finding #2: failed addLabels must NOT remove waiting-on-author (preserves status for retry), warns only.
+  const addWarnings = [];
+  const addFailGh = makeGithub({ failAdd: true });
+  const addFailRes = await runQuietCheck({
+    github: addFailGh,
     owner: DEFAULT_OWNER,
     repo: 'bb-plugins',
     dryRun: false,
     now: NOW,
-    logger: { info() {}, warning: (m) => warnings.push(m), error() {} },
+    logger: { info() {}, warning: (m) => addWarnings.push(m), error() {} },
   });
-  assert.equal(warnings.length, 2, 'both addLabels and removeLabel failures should warn');
-  assert.equal(warnRes.posted.length, 1, 'label failure must not block quiet comment');
+  assert.equal(addWarnings.length, 1, 'addLabels failure should warn');
+  assert.equal(addFailGh.removed.length, 0, 'removeLabel must not run when addLabels failed');
+  assert.equal(addFailRes.swappedLabels.length, 0);
+  assert.equal(addFailRes.posted.length, 1, 'label failure must not block quiet comment');
+
+  // If addLabels succeeds and removeLabel fails, warn only and still post E.
+  const removeWarnings = [];
+  const removeFailGh = makeGithub({ failRemove: true });
+  const removeFailRes = await runQuietCheck({
+    github: removeFailGh,
+    owner: DEFAULT_OWNER,
+    repo: 'bb-plugins',
+    dryRun: false,
+    now: NOW,
+    logger: { info() {}, warning: (m) => removeWarnings.push(m), error() {} },
+  });
+  assert.equal(removeWarnings.length, 1, 'removeLabel failure should warn');
+  assert.equal(removeFailGh.added.length, 1);
+  assert.equal(removeFailRes.posted.length, 1);
+});
+
+test('unlabelled PR where author commits after owner ask waits on review/CI, not "your 👍, please"', () => {
+  const unlabelledPrCommit = makePr({
+    number: 111,
+    created_at: isoBefore(12 * DAY_MS),
+    labels: [],
+    reviews: [
+      { id: 710, user: { login: DEFAULT_OWNER, type: 'User' }, state: 'CHANGES_REQUESTED', submitted_at: isoBefore(9 * DAY_MS) },
+    ],
+    commits: [
+      { author: { login: 'demo-user', type: 'User' }, commit: { committer: { date: isoBefore(8 * DAY_MS) } } },
+    ],
+    checkRuns: [{ status: 'completed', conclusion: 'success' }],
+  });
+  const [draft] = pickQuiet([unlabelledPrCommit], NOW);
+  assert.equal(draft.number, 111);
+  assert.equal(draft.waitingOn, 'review');
+
+  const unlabelledPrCommitFailingCi = makePr({
+    ...unlabelledPrCommit,
+    number: 112,
+    checkRuns: [{ status: 'completed', conclusion: 'failure' }],
+  });
+  const [ciDraft] = pickQuiet([unlabelledPrCommitFailingCi], NOW);
+  assert.equal(ciDraft.waitingOn, 'CI');
+});
+
+test('bot comments, reviews, inline replies, and commits do not reset quiet clock (recent-E guard preserved)', () => {
+  // Nightly bot comment 1 day ago must NOT suppress E on a 10-day-old human issue.
+  const botCommentedIssue = makeIssue({
+    number: 113,
+    created_at: isoBefore(10 * DAY_MS),
+    comments: [
+      { user: { login: 'nightly-bot[bot]', type: 'Bot' }, created_at: isoBefore(DAY_MS), body: 'Nightly summary' },
+    ],
+  });
+  const [issueDraft] = pickQuiet([botCommentedIssue], NOW);
+  assert.equal(issueDraft.number, 113);
+  assert.equal(issueDraft.waitingOn, 'review');
+
+  // Bot review, inline review comment, and commit 1 day ago must NOT suppress E on a 10-day-old PR.
+  const botActivePr = makePr({
+    number: 114,
+    created_at: isoBefore(10 * DAY_MS),
+    reviews: [
+      { user: { login: 'linter[bot]', type: 'Bot' }, state: 'COMMENTED', submitted_at: isoBefore(DAY_MS) },
+    ],
+    reviewComments: [
+      { user: { login: 'linter[bot]', type: 'Bot' }, created_at: isoBefore(DAY_MS), body: 'Lint note' },
+    ],
+    commits: [
+      { author: { login: 'dependabot[bot]', type: 'Bot' }, commit: { committer: { date: isoBefore(DAY_MS) } } },
+    ],
+  });
+  const [prDraft] = pickQuiet([botActivePr], NOW);
+  assert.equal(prDraft.number, 114);
+
+  // Separate recent-E guard still skips a recent E comment posted by github-actions[bot].
+  const recentBotE = makeIssue({
+    number: 115,
+    created_at: isoBefore(20 * DAY_MS),
+    comments: [
+      {
+        user: { login: 'github-actions[bot]', type: 'Bot' },
+        created_at: isoBefore(3 * DAY_MS),
+        body: renderQuietComment({ author: 'demo-user', waitingOn: 'review' }),
+      },
+    ],
+  });
+  assert.deepEqual(pickQuiet([recentBotE], NOW), []);
+  assert.equal(evaluateItem(recentBotE, NOW).reason, 'recent-quiet-comment');
 });
 
 test('isDryRun defaults true on workflow_dispatch and false on schedule', () => {
