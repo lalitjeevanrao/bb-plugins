@@ -7,18 +7,22 @@ import { fileURLToPath } from 'node:url';
 import { FOOTER, hasBareOwnerMention, renderTemplate } from '../.github/scripts/render-template.mjs';
 import {
   DEFAULT_OWNER,
+  LABEL_NEEDS_OWNER,
+  LABEL_WAITING_ON_AUTHOR,
   QUIET_MS,
   TEMPLATE_ID,
   WAITING_ON_AUTHOR,
   WAITING_ON_PLACEHOLDER,
   determineWaitingOn,
   evaluateItem,
+  hasAuthorAnsweredAfterOwner,
   hasRecentQuietComment,
   isDryRun,
   isQuietCheckComment,
   pickQuiet,
   renderQuietComment,
   runQuietCheck,
+  shouldSwapWaitingLabel,
 } from '../.github/scripts/quiet-check.mjs';
 
 const ROOT = fileURLToPath(new URL('..', import.meta.url));
@@ -436,6 +440,222 @@ test('reactions on owner comments count as activity and author turn; owner/bot r
   assert.deepEqual(fetchedCommentIds, [602], 'must fetch reactions for owner comments only');
   assert.equal(result.candidates.length, 0, 'recent author reaction must suppress E');
   assert.equal(createdComments.length, 0);
+});
+
+test('labels.json defines waiting-on-author and needs-owner', () => {
+  const labels = JSON.parse(readFileSync(join(ROOT, '.github/labels.json'), 'utf8'));
+  const byName = new Map(labels.map((l) => [l.name, l]));
+  for (const name of [LABEL_WAITING_ON_AUTHOR, LABEL_NEEDS_OWNER]) {
+    const entry = byName.get(name);
+    assert.ok(entry, `missing label ${name} in .github/labels.json`);
+    assert.match(entry.color, /^[0-9a-fA-F]{6}$/, `${name}: valid hex color`);
+    assert.ok(entry.description && entry.description.length > 0, `${name}: non-empty description`);
+  }
+});
+
+test('explicit waiting-on-author and needs-owner label branches drive waiting-on and swaps', () => {
+  const baseOwnerComment = {
+    id: 900,
+    user: { login: DEFAULT_OWNER, type: 'User' },
+    created_at: isoBefore(9 * DAY_MS),
+    body: 'Could you confirm this approach?',
+  };
+
+  // 1. waiting-on-author without author answer -> no swap, waiting on "your 👍, please".
+  const waitingNoReply = makeIssue({
+    number: 90,
+    labels: [{ name: LABEL_WAITING_ON_AUTHOR }],
+    comments: [baseOwnerComment],
+  });
+  assert.equal(shouldSwapWaitingLabel(waitingNoReply), false);
+  assert.equal(determineWaitingOn(waitingNoReply), WAITING_ON_AUTHOR);
+
+  // 2a. waiting-on-author + author comment -> swap to needs-owner, waiting on "review".
+  const waitingAuthorComment = makeIssue({
+    number: 91,
+    labels: [{ name: LABEL_WAITING_ON_AUTHOR }],
+    comments: [
+      baseOwnerComment,
+      { id: 901, user: { login: 'demo-user', type: 'User' }, created_at: isoBefore(8 * DAY_MS), body: 'Looks good.' },
+    ],
+  });
+  assert.equal(shouldSwapWaitingLabel(waitingAuthorComment), true);
+  assert.equal(determineWaitingOn(waitingAuthorComment), 'review');
+
+  // 2b. waiting-on-author + author inline reply -> swap, waiting on "review".
+  const waitingInlineReply = makePr({
+    number: 92,
+    labels: [{ name: LABEL_WAITING_ON_AUTHOR }],
+    comments: [baseOwnerComment],
+    reviewComments: [
+      { id: 902, user: { login: 'demo-user', type: 'User' }, created_at: isoBefore(8 * DAY_MS), body: 'Done.' },
+    ],
+  });
+  assert.equal(shouldSwapWaitingLabel(waitingInlineReply), true);
+  assert.equal(determineWaitingOn(waitingInlineReply), 'review');
+
+  // 2c. waiting-on-author + author review -> swap, waiting on "review".
+  const waitingAuthorReview = makePr({
+    number: 93,
+    labels: [{ name: LABEL_WAITING_ON_AUTHOR }],
+    comments: [baseOwnerComment],
+    reviews: [
+      { id: 903, user: { login: 'demo-user', type: 'User' }, state: 'COMMENTED', submitted_at: isoBefore(8 * DAY_MS) },
+    ],
+  });
+  assert.equal(shouldSwapWaitingLabel(waitingAuthorReview), true);
+  assert.equal(determineWaitingOn(waitingAuthorReview), 'review');
+
+  // 2d. waiting-on-author + PR commit pushed by author -> swap, never "your 👍, please" (CI when owner reviewed + red checks).
+  const waitingAuthorCommit = makePr({
+    number: 94,
+    labels: [{ name: LABEL_WAITING_ON_AUTHOR }],
+    reviews: [{ id: 904, user: { login: DEFAULT_OWNER, type: 'User' }, state: 'CHANGES_REQUESTED', submitted_at: isoBefore(9 * DAY_MS) }],
+    commits: [{ author: { login: 'demo-user', type: 'User' }, commit: { committer: { date: isoBefore(8 * DAY_MS) } } }],
+    checkRuns: [{ status: 'completed', conclusion: 'failure' }],
+  });
+  assert.equal(shouldSwapWaitingLabel(waitingAuthorCommit), true);
+  assert.equal(determineWaitingOn(waitingAuthorCommit), 'CI');
+
+  // Owner commit on waiting-on-author PR must NOT trigger swap.
+  const waitingOwnerCommit = makePr({
+    number: 95,
+    labels: [{ name: LABEL_WAITING_ON_AUTHOR }],
+    comments: [baseOwnerComment],
+    commits: [{ author: { login: DEFAULT_OWNER, type: 'User' }, commit: { committer: { date: isoBefore(8 * DAY_MS) } } }],
+  });
+  assert.equal(shouldSwapWaitingLabel(waitingOwnerCommit), false);
+  assert.equal(determineWaitingOn(waitingOwnerCommit), WAITING_ON_AUTHOR);
+
+  // 2e. waiting-on-author + non-owner 👍 reaction on latest owner comment -> swap, waiting on "review".
+  const waitingThumbsUp = makeIssue({
+    number: 96,
+    labels: [{ name: LABEL_WAITING_ON_AUTHOR }],
+    comments: [baseOwnerComment],
+    reactions: [
+      { comment_id: 900, user: { login: 'demo-user', type: 'User' }, content: '+1', created_at: isoBefore(8 * DAY_MS) },
+    ],
+  });
+  assert.equal(shouldSwapWaitingLabel(waitingThumbsUp), true);
+  assert.equal(determineWaitingOn(waitingThumbsUp), 'review');
+
+  // Non-👍 reaction or reaction on an older comment must NOT trigger swap.
+  const waitingEyesOnly = makeIssue({
+    number: 97,
+    labels: [{ name: LABEL_WAITING_ON_AUTHOR }],
+    comments: [
+      { id: 899, user: { login: DEFAULT_OWNER, type: 'User' }, created_at: isoBefore(10 * DAY_MS), body: 'Earlier ask' },
+      baseOwnerComment,
+    ],
+    reactions: [
+      { comment_id: 900, user: { login: 'demo-user', type: 'User' }, content: 'eyes', created_at: isoBefore(8 * DAY_MS) },
+      { comment_id: 899, user: { login: 'demo-user', type: 'User' }, content: '+1', created_at: isoBefore(8 * DAY_MS) },
+    ],
+  });
+  assert.equal(hasAuthorAnsweredAfterOwner(waitingEyesOnly), false);
+  assert.equal(shouldSwapWaitingLabel(waitingEyesOnly), false);
+
+  // 3. needs-owner label -> always "review" / "CI", never "your 👍, please" even if owner spoke last.
+  const needsOwnerIssue = makeIssue({
+    number: 98,
+    labels: [{ name: LABEL_NEEDS_OWNER }],
+    comments: [baseOwnerComment],
+  });
+  assert.equal(determineWaitingOn(needsOwnerIssue), 'review');
+
+  const needsOwnerCiPr = makePr({
+    number: 99,
+    labels: [{ name: LABEL_NEEDS_OWNER }],
+    reviews: [{ id: 909, user: { login: DEFAULT_OWNER, type: 'User' }, state: 'COMMENTED', submitted_at: isoBefore(9 * DAY_MS) }],
+    checkRuns: [{ status: 'completed', conclusion: 'failure' }],
+  });
+  assert.equal(determineWaitingOn(needsOwnerCiPr), 'CI');
+});
+
+test('runQuietCheck swaps waiting-on-author -> needs-owner and only warns on label API failure', async () => {
+  const item = makeIssue({
+    number: 110,
+    created_at: isoBefore(12 * DAY_MS),
+    labels: [{ name: LABEL_WAITING_ON_AUTHOR }],
+  });
+
+  function makeGithub({ failLabels = false } = {}) {
+    const added = [];
+    const removed = [];
+    const comments = [];
+    return {
+      added,
+      removed,
+      comments,
+      paginate: async (fn, params) => fn(params),
+      rest: {
+        issues: {
+          listForRepo: async () => [item],
+          listComments: async () => [
+            { id: 700, user: { login: DEFAULT_OWNER, type: 'User' }, created_at: isoBefore(9 * DAY_MS), body: 'Your OK?' },
+            { id: 701, user: { login: 'demo-user', type: 'User' }, created_at: isoBefore(8 * DAY_MS), body: 'Yes!' },
+          ],
+          addLabels: async (params) => {
+            if (failLabels) throw new Error('label add 403');
+            added.push(params);
+          },
+          removeLabel: async (params) => {
+            if (failLabels) throw new Error('label remove 404');
+            removed.push(params);
+          },
+          createComment: async (params) => {
+            comments.push(params);
+          },
+        },
+        pulls: { list: async () => [], listReviews: async () => [], listReviewComments: async () => [], listCommits: async () => [] },
+        reactions: { listForIssueComment: async () => [] },
+      },
+    };
+  }
+
+  // Dry run logs planned swap without calling label APIs.
+  const dryGh = makeGithub();
+  const dryRes = await runQuietCheck({
+    github: dryGh,
+    owner: DEFAULT_OWNER,
+    repo: 'bb-plugins',
+    dryRun: true,
+    now: NOW,
+    logger: { info() {}, warning() {}, error() {} },
+  });
+  assert.deepEqual(dryRes.plannedLabelSwaps, [110]);
+  assert.equal(dryGh.added.length, 0);
+  assert.equal(dryGh.removed.length, 0);
+
+  // Live run swaps waiting-on-author -> needs-owner and posts E with "review".
+  const liveGh = makeGithub();
+  const liveRes = await runQuietCheck({
+    github: liveGh,
+    owner: DEFAULT_OWNER,
+    repo: 'bb-plugins',
+    dryRun: false,
+    now: NOW,
+    logger: { info() {}, warning() {}, error() {} },
+  });
+  assert.deepEqual(liveRes.swappedLabels, [110]);
+  assert.deepEqual(liveGh.added[0].labels, [LABEL_NEEDS_OWNER]);
+  assert.equal(liveGh.removed[0].name, LABEL_WAITING_ON_AUTHOR);
+  assert.equal(liveGh.comments.length, 1);
+  assert.ok(liveGh.comments[0].body.includes('**Waiting on:** review.'));
+
+  // Label add/remove failure only warns and never blocks posting E or fails the job.
+  const warnings = [];
+  const warnGh = makeGithub({ failLabels: true });
+  const warnRes = await runQuietCheck({
+    github: warnGh,
+    owner: DEFAULT_OWNER,
+    repo: 'bb-plugins',
+    dryRun: false,
+    now: NOW,
+    logger: { info() {}, warning: (m) => warnings.push(m), error() {} },
+  });
+  assert.equal(warnings.length, 2, 'both addLabels and removeLabel failures should warn');
+  assert.equal(warnRes.posted.length, 1, 'label failure must not block quiet comment');
 });
 
 test('isDryRun defaults true on workflow_dispatch and false on schedule', () => {
