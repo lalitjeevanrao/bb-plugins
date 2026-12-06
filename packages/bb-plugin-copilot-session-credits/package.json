@@ -41,6 +41,9 @@
     "react-dom": "^19.0.0",
     "typescript": "^5.7.0"
   },
+  "overrides": {
+    "cross-spawn": "^7.1.2"
+  },
   "private": true,
   "description": "BB plugin: per-session Copilot AI Credits beside the context-window indicator (Pi + Copilot CLI).",
   "scripts": {
