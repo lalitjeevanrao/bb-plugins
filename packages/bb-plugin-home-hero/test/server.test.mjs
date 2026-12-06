@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import { createFakePluginHost } from "@get-bb/plugin-sdk/testing";
+import { GREETING_EFFECTS } from "../greeting.ts";
 import plugin from "../server.ts";
 import { readFileSync } from "node:fs";
 
@@ -18,6 +19,7 @@ test("a fresh install randomizes and animates the greeting and keeps the default
     randomizeFont: false,
     randomizeGreeting: true,
     animateGreeting: true,
+    greetingEffect: "random",
   });
   await harness.lifecycle.dispose();
 });
@@ -30,6 +32,7 @@ test("an existing install keeps default split font and can toggle each setting i
   assert.equal(initial.randomizeFont, false);
   assert.equal(initial.randomizeGreeting, true);
   assert.equal(initial.animateGreeting, true);
+  assert.equal(initial.greetingEffect, "random");
   await harness.behavior.setSettings({ randomizeFont: true });
   const withRandomFont = await harness.behavior.callRpc("getAppearance", null);
   assert.equal(withRandomFont.randomizeFont, true);
@@ -45,6 +48,91 @@ test("an existing install keeps default split font and can toggle each setting i
   assert.equal(updated.randomizeGreeting, false);
   assert.equal(updated.randomizeFont, false);
   await harness.lifecycle.dispose();
+});
+
+test("declares Entrance effect select setting with random and every effect", async () => {
+  const { bb, harness } = createFakePluginHost({ pluginId: "home-hero" });
+  plugin(bb);
+  const descriptor = harness.registrations.settingsDescriptors.greetingEffect;
+  assert.ok(descriptor, "greetingEffect setting should be registered");
+  assert.equal(descriptor.type, "select");
+  assert.equal(descriptor.label, "Entrance effect");
+  assert.equal(descriptor.default, "random");
+  assert.match(descriptor.description ?? "", /Animate greeting/i);
+  assert.deepEqual(descriptor.options, ["random", ...GREETING_EFFECTS]);
+  assert.equal(descriptor.experimental_optionLabels?.random, "Random");
+  assert.match(descriptor.experimental_optionLabels?.typewriter ?? "", /typewriter/i);
+  for (const option of descriptor.options) {
+    assert.ok(descriptor.experimental_optionLabels?.[option], `missing readable label for ${option}`);
+  }
+  await harness.lifecycle.dispose();
+});
+
+test("settings stored by 0.1.4 without greetingEffect load unchanged and default to random", async () => {
+  const { bb, harness } = createFakePluginHost({
+    pluginId: "home-hero",
+    settings: {
+      displayName: "Alex",
+      randomizeFont: true,
+      randomizeGreeting: false,
+      animateGreeting: true,
+    },
+  });
+  plugin(bb);
+  assert.deepEqual(await harness.behavior.callRpc("getAppearance", null), {
+    displayName: "Alex",
+    iconDataUrl: null,
+    randomizeFont: true,
+    randomizeGreeting: false,
+    animateGreeting: true,
+    greetingEffect: "random",
+  });
+  await harness.lifecycle.dispose();
+});
+
+test("greetingEffect can be pinned and unknown stored values fall back to random", async () => {
+  const { bb, harness } = createFakePluginHost({ pluginId: "home-hero", settings: { greetingEffect: "bogus" } });
+  plugin(bb);
+  assert.equal((await harness.behavior.callRpc("getAppearance", null)).greetingEffect, "random");
+
+  await harness.behavior.setSettings({ greetingEffect: "typewriter" });
+  assert.equal((await harness.behavior.callRpc("getAppearance", null)).greetingEffect, "typewriter");
+
+  await harness.behavior.setSettings({ greetingEffect: "fade" });
+  assert.equal((await harness.behavior.callRpc("getAppearance", null)).greetingEffect, "fade");
+
+  await harness.behavior.setSettings({ greetingEffect: "random" });
+  assert.equal((await harness.behavior.callRpc("getAppearance", null)).greetingEffect, "random");
+
+  await harness.lifecycle.dispose();
+});
+
+test("appearance() falls back to random when settings.get() returns an unknown greetingEffect", async () => {
+  let handlers;
+  const fakeBb = {
+    settings: {
+      define: () => ({
+        get: async () => ({
+          displayName: "Alex",
+          randomizeFont: false,
+          randomizeGreeting: true,
+          animateGreeting: true,
+          greetingEffect: "removed-effect",
+        }),
+      }),
+    },
+    storage: {
+      database: () => ({ prepare: () => ({ get: () => undefined, run: () => {} }) }),
+      migrate: () => {},
+    },
+    rpc: {
+      register: (_contract, impl) => {
+        handlers = impl;
+      },
+    },
+  };
+  plugin(fakeBb);
+  assert.equal((await handlers.getAppearance()).greetingEffect, "random");
 });
 
 test("the greeting name comes from settings, trimmed", async () => {

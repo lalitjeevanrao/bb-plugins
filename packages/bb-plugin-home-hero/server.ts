@@ -2,8 +2,28 @@ import type { BbPluginApi } from "@get-bb/plugin-sdk";
 import { z } from "zod";
 import { MAX_DISPLAY_NAME, validateIconDataUrl } from "./appearance.ts";
 import { appearanceSchema, rpcContract } from "./contract.ts";
+import {
+  GREETING_EFFECT_OPTIONS,
+  normalizeGreetingEffect,
+  type GreetingEffectOption,
+} from "./greeting.ts";
 
 const ICON_ID = "icon";
+
+const GREETING_EFFECT_LABELS: Record<GreetingEffectOption, string> = {
+  random: "Random",
+  typewriter: "Typewriter (left to right)",
+  fade: "Fade",
+  rise: "Rise",
+  slide: "Slide",
+  pop: "Pop",
+  settle: "Settle",
+  focus: "Focus",
+  wipe: "Wipe",
+  unfold: "Unfold",
+  flip: "Flip",
+  swing: "Swing",
+};
 
 export default function plugin(bb: BbPluginApi) {
   const settings = bb.settings.define({
@@ -32,6 +52,14 @@ export default function plugin(bb: BbPluginApi) {
       description: "When off, the full greeting appears immediately.",
       default: true,
     },
+    greetingEffect: {
+      type: "select",
+      label: "Entrance effect",
+      description: "Only applies when Animate greeting is on. Random picks a different effect each time you open Home.",
+      options: [...GREETING_EFFECT_OPTIONS],
+      experimental_optionLabels: GREETING_EFFECT_LABELS,
+      default: "random",
+    },
   });
 
   const db = bb.storage.database();
@@ -47,13 +75,14 @@ export default function plugin(bb: BbPluginApi) {
   };
 
   const appearance = async () => {
-    const { displayName, randomizeFont, randomizeGreeting, animateGreeting } = await settings.get();
+    const { displayName, randomizeFont, randomizeGreeting, animateGreeting, greetingEffect } = await settings.get();
     return appearanceSchema.parse({
       displayName: typeof displayName === "string" ? displayName.trim().slice(0, MAX_DISPLAY_NAME) : "",
       iconDataUrl: readIcon(),
       randomizeFont: randomizeFont === true,
       randomizeGreeting: randomizeGreeting !== false,
       animateGreeting: animateGreeting !== false,
+      greetingEffect: normalizeGreetingEffect(greetingEffect),
     });
   };
 

@@ -48,7 +48,21 @@ export const GREETING_EFFECTS = [
   "unfold",
   "flip",
   "swing",
-];
+] as const;
+
+export type GreetingEffect = (typeof GREETING_EFFECTS)[number];
+export const GREETING_EFFECT_OPTIONS = ["random", ...GREETING_EFFECTS] as const;
+export type GreetingEffectOption = (typeof GREETING_EFFECT_OPTIONS)[number];
+
+const GREETING_EFFECT_SET: ReadonlySet<string> = new Set(GREETING_EFFECTS);
+
+export function isGreetingEffect(value: unknown): value is GreetingEffect {
+  return typeof value === "string" && GREETING_EFFECT_SET.has(value);
+}
+
+export function normalizeGreetingEffect(value: unknown): GreetingEffectOption {
+  return isGreetingEffect(value) ? value : "random";
+}
 
 export function greetingFor(hours: number): TimeOfDay {
   if (!Number.isFinite(hours) || hours < 12) return "Morning";

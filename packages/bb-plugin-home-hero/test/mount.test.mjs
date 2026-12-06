@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { JSDOM } from "jsdom";
-import { formatGreeting } from "../greeting.ts";
+import { formatGreeting, GREETING_EFFECTS } from "../greeting.ts";
 import { HERO_ID } from "../hero.mjs";
 import { mountHomeHero } from "../hero-mount.mjs";
 
@@ -75,6 +75,179 @@ test("picks a new greeting, font, and effect across home -> thread -> home", asy
     assert.notEqual(greeting(doc).style.fontFamily, first.style.fontFamily);
     assert.ok(entranceEffect(doc));
     assert.notEqual(entranceEffect(doc), firstEffect);
+  } finally {
+    cleanup();
+  }
+});
+
+test("0.1.4 appearance without greetingEffect keeps random effect across opens", async () => {
+  const { doc, cleanup } = setup(HOME, {
+    displayName: "Alex",
+    iconDataUrl: null,
+    randomizeFont: false,
+    randomizeGreeting: true,
+    animateGreeting: true,
+  });
+  try {
+    await tick();
+    const firstEffect = entranceEffect(doc);
+    assert.ok(GREETING_EFFECTS.includes(firstEffect));
+
+    swapBody(doc, THREAD);
+    await tick();
+    swapBody(doc, HOME);
+    await tick();
+    const secondEffect = entranceEffect(doc);
+    assert.ok(GREETING_EFFECTS.includes(secondEffect));
+    assert.notEqual(secondEffect, firstEffect);
+  } finally {
+    cleanup();
+  }
+});
+
+test("pinning greetingEffect does not affect randomizeFont or randomizeGreeting", async () => {
+  const { doc, cleanup } = setup(HOME, {
+    displayName: "Alex",
+    iconDataUrl: null,
+    randomizeFont: true,
+    randomizeGreeting: true,
+    animateGreeting: true,
+    greetingEffect: "typewriter",
+  });
+  try {
+    await tick();
+    const firstText = greeting(doc).textContent;
+    const firstFont = greeting(doc).style.fontFamily;
+    assert.equal(entranceEffect(doc), "typewriter");
+    assert.notEqual(firstFont, "");
+
+    swapBody(doc, THREAD);
+    await tick();
+    swapBody(doc, HOME);
+    await tick();
+    assert.equal(entranceEffect(doc), "typewriter");
+    assert.notEqual(greeting(doc).textContent, firstText);
+    assert.notEqual(greeting(doc).style.fontFamily, firstFont);
+  } finally {
+    cleanup();
+  }
+});
+
+test("uses a pinned entrance effect on every open", async () => {
+  const { doc, cleanup } = setup(HOME, {
+    displayName: "Alex",
+    iconDataUrl: null,
+    animateGreeting: true,
+    greetingEffect: "typewriter",
+  });
+  try {
+    await tick();
+    assert.equal(entranceEffect(doc), "typewriter");
+
+    swapBody(doc, THREAD);
+    await tick();
+    swapBody(doc, HOME);
+    await tick();
+    assert.equal(entranceEffect(doc), "typewriter");
+
+    swapBody(doc, THREAD);
+    await tick();
+    swapBody(doc, HOME);
+    await tick();
+    assert.equal(entranceEffect(doc), "typewriter");
+  } finally {
+    cleanup();
+  }
+});
+
+test("random entrance effect varies across opens", async () => {
+  const { doc, cleanup } = setup(HOME, {
+    displayName: "Alex",
+    iconDataUrl: null,
+    animateGreeting: true,
+    greetingEffect: "random",
+  });
+  try {
+    await tick();
+    const firstEffect = entranceEffect(doc);
+    assert.ok(GREETING_EFFECTS.includes(firstEffect));
+
+    swapBody(doc, THREAD);
+    await tick();
+    swapBody(doc, HOME);
+    await tick();
+    const secondEffect = entranceEffect(doc);
+    assert.ok(GREETING_EFFECTS.includes(secondEffect));
+    assert.notEqual(secondEffect, firstEffect);
+  } finally {
+    cleanup();
+  }
+});
+
+test("invalid greetingEffect falls back to random across opens", async () => {
+  const { doc, cleanup } = setup(HOME, {
+    displayName: "Alex",
+    iconDataUrl: null,
+    animateGreeting: true,
+    greetingEffect: "not-a-real-effect",
+  });
+  try {
+    await tick();
+    const firstEffect = entranceEffect(doc);
+    assert.ok(GREETING_EFFECTS.includes(firstEffect));
+
+    swapBody(doc, THREAD);
+    await tick();
+    swapBody(doc, HOME);
+    await tick();
+    const secondEffect = entranceEffect(doc);
+    assert.ok(GREETING_EFFECTS.includes(secondEffect));
+    assert.notEqual(secondEffect, firstEffect);
+  } finally {
+    cleanup();
+  }
+});
+
+test("animateGreeting off ignores a pinned entrance effect", async () => {
+  const { doc, cleanup } = setup(HOME, {
+    displayName: "Alex",
+    iconDataUrl: null,
+    animateGreeting: false,
+    greetingEffect: "typewriter",
+  });
+  try {
+    await tick();
+    assert.equal(entranceEffect(doc), null);
+
+    swapBody(doc, THREAD);
+    await tick();
+    swapBody(doc, HOME);
+    await tick();
+    assert.equal(entranceEffect(doc), null);
+  } finally {
+    cleanup();
+  }
+});
+
+test("prefers-reduced-motion ignores a pinned entrance effect", async () => {
+  const dom = new JSDOM(`<body>${HOME}</body>`, { url: "http://localhost/" });
+  const doc = dom.window.document;
+  dom.window.matchMedia = query => ({ matches: query === "(prefers-reduced-motion: reduce)" });
+  dom.window.requestAnimationFrame = () => assert.fail("should not queue a typing frame");
+  const cleanup = mountHomeHero({
+    document: doc,
+    getAppearance: async () => ({
+      displayName: "Alex",
+      iconDataUrl: null,
+      animateGreeting: true,
+      greetingEffect: "typewriter",
+    }),
+    pollMs: 600_000,
+  });
+  try {
+    await tick();
+    assert.equal(entranceEffect(doc), null);
+    assert.match(greeting(doc).textContent, /, Alex$/);
   } finally {
     cleanup();
   }

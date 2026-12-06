@@ -1,5 +1,6 @@
 import { defineRpcContract } from "@get-bb/plugin-sdk";
 import { z } from "zod";
+import { GREETING_EFFECT_OPTIONS } from "./greeting.ts";
 
 export const MAX_ICON_DATA_URL = 400_000;
 
@@ -10,6 +11,7 @@ export const appearanceSchema = z
     randomizeFont: z.boolean(),
     randomizeGreeting: z.boolean(),
     animateGreeting: z.boolean(),
+    greetingEffect: z.enum(GREETING_EFFECT_OPTIONS),
   })
   .strict();
 
