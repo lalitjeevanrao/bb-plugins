@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.1.1
+
+- Fixed: pinned `cross-spawn` to ^7.1.2 to clear security advisories from the plugin SDK (#34). Build-time only; no change at runtime.
+
 ## 0.1.0
 
 - First public release in the `bb-plugins` collection.
