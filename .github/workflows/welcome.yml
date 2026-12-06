@@ -1,0 +1,142 @@
+name: Welcome
+
+on:
+  issues:
+    types: [opened]
+  pull_request_target:
+    types: [opened]
+
+permissions:
+  contents: read
+  issues: write
+  pull-requests: read
+
+concurrency:
+  group: welcome-${{ github.event_name }}-${{ github.event.issue.number || github.event.pull_request.number }}
+  cancel-in-progress: false
+
+jobs:
+  welcome:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Checkout templates and render script from base ref
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          ref: ${{ github.event.pull_request.base.ref || github.event.repository.default_branch }}
+          sparse-checkout: |
+            .github/comment-templates
+            .github/scripts
+            .bb
+          persist-credentials: false
+
+      - name: Label and post welcome comment
+        uses: actions/github-script@ed597411d8f924073f98dfc5c65a23a2325f34cd # v8
+        with:
+          script: |
+            const path = require('node:path');
+            const { pathToFileURL } = require('node:url');
+
+            const modPath = path.resolve(
+              process.env.GITHUB_WORKSPACE,
+              '.github/scripts/render-template.mjs',
+            );
+            const {
+              FOOTER,
+              extractLinkedIssue,
+              labelsFromIssue,
+              labelsFromPrFiles,
+              renderAutoTemplate,
+              selectAutoTemplate,
+              shouldSkipActor,
+            } = await import(pathToFileURL(modPath).href);
+
+            const { owner, repo } = context.repo;
+            const isIssue = context.eventName === 'issues';
+            const item = isIssue ? context.payload.issue : context.payload.pull_request;
+            if (!item) {
+              core.info(`No issue or pull_request payload for ${context.eventName}; skipping.`);
+              return;
+            }
+
+            const actor = item.user;
+            if (shouldSkipActor({ login: actor?.login, type: actor?.type, owner })) {
+              core.info(`Skipping actor "${actor?.login}" (type=${actor?.type}).`);
+              return;
+            }
+
+            const issueNumber = item.number;
+            const existingComments = await github.paginate(
+              github.rest.issues.listComments,
+              { owner, repo, issue_number: issueNumber, per_page: 100 },
+            );
+            if (existingComments.some((c) => typeof c.body === 'string' && c.body.trimEnd().endsWith(FOOTER))) {
+              core.info(`Welcome/agent comment already present on #${issueNumber}; skipping.`);
+              return;
+            }
+
+            const existingLabelNames = new Set(
+              (item.labels || []).map((l) => l.name).filter(Boolean),
+            );
+
+            let labels = [];
+            let commentBody = '';
+
+            if (isIssue) {
+              const parsed = labelsFromIssue({
+                body: item.body || '',
+                existingLabels: item.labels || [],
+              });
+              labels = parsed.labels;
+              commentBody = renderAutoTemplate('auto-new-issue', {
+                author: actor.login,
+                labels,
+                isBug: parsed.isBug,
+                hasVersions: parsed.hasVersions,
+                owner,
+              });
+            } else {
+              const files = await github.paginate(github.rest.pulls.listFiles, {
+                owner,
+                repo,
+                pull_number: issueNumber,
+                per_page: 100,
+              });
+              labels = labelsFromPrFiles(files);
+              const templateId = selectAutoTemplate({
+                eventName: context.eventName,
+                authorAssociation: item.author_association,
+              });
+              const linkedIssue = extractLinkedIssue(item.body || '');
+              commentBody = renderAutoTemplate(templateId, {
+                author: actor.login,
+                issue: linkedIssue,
+                labels,
+                owner,
+              });
+            }
+
+            await github.rest.issues.createComment({
+              owner,
+              repo,
+              issue_number: issueNumber,
+              body: commentBody,
+            });
+            core.info(`Posted welcome comment on #${issueNumber}.`);
+
+            const toAdd = labels.filter((name) => !existingLabelNames.has(name));
+            if (toAdd.length > 0) {
+              try {
+                await github.rest.issues.addLabels({
+                  owner,
+                  repo,
+                  issue_number: issueNumber,
+                  labels: toAdd,
+                });
+                core.info(`Added labels to #${issueNumber}: ${toAdd.join(', ')}`);
+              } catch (err) {
+                core.warning(
+                  `Failed to add labels (${toAdd.join(', ')}) to #${issueNumber}: ${err?.message || err}`,
+                );
+              }
+            }

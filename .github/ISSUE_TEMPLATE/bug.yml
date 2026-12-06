@@ -1,0 +1,74 @@
+name: Bug report
+description: Report a bug in a BB plugin
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Use neutral demo data in logs and screenshots. Never post credentials, raw transcripts, personal avatars, or private machine paths.
+
+  - type: dropdown
+    id: plugin
+    attributes:
+      label: Plugin
+      description: Which plugin is affected?
+      options:
+        - copilot-session-credits
+        - home-hero
+        - composer-autocollapse
+        - Repo / multiple
+    validations:
+      required: true
+
+  - type: input
+    id: bb-version
+    attributes:
+      label: BB version
+      description: Version of BB you are running.
+      placeholder: "0.49.0"
+    validations:
+      required: true
+
+  - type: input
+    id: plugin-version
+    attributes:
+      label: Plugin version
+      description: Installed plugin tag or version.
+      placeholder: "v0.3.5 or home-hero/v0.1.3"
+    validations:
+      required: true
+
+  - type: input
+    id: os-node
+    attributes:
+      label: OS and Node version
+      placeholder: "macOS 15, Node 22.19"
+    validations:
+      required: false
+
+  - type: textarea
+    id: what-happened
+    attributes:
+      label: What happened
+      description: Describe the bug clearly.
+    validations:
+      required: true
+
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      description: Minimal steps to reproduce the issue.
+      placeholder: |
+        1. ...
+        2. ...
+    validations:
+      required: true
+
+  - type: textarea
+    id: expected
+    attributes:
+      label: Expected behavior
+      description: What you expected to happen instead.
+    validations:
+      required: false

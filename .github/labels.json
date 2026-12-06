@@ -1,0 +1,42 @@
+[
+  {
+    "name": "bug",
+    "color": "d73a4a",
+    "description": "Something is broken or behaving unexpectedly"
+  },
+  {
+    "name": "feature",
+    "color": "0e8a16",
+    "description": "New behavior, option, or enhancement"
+  },
+  {
+    "name": "p1",
+    "color": "b60205",
+    "description": "High priority: blocks use or breaks data/CI"
+  },
+  {
+    "name": "p2",
+    "color": "fbca04",
+    "description": "Normal priority: planned work or standard bug"
+  },
+  {
+    "name": "p3",
+    "color": "c5def5",
+    "description": "Low priority: nice-to-have or polish"
+  },
+  {
+    "name": "plugin:copilot-session-credits",
+    "color": "1d76db",
+    "description": "Copilot session credits plugin and Pi collector"
+  },
+  {
+    "name": "plugin:home-hero",
+    "color": "5319e7",
+    "description": "Home Hero plugin"
+  },
+  {
+    "name": "plugin:composer-autocollapse",
+    "color": "006b75",
+    "description": "Composer Auto-collapse plugin"
+  }
+]
