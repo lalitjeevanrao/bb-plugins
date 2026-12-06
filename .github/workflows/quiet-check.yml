@@ -1,0 +1,62 @@
+name: Quiet check
+
+on:
+  schedule:
+    # 07:00 UTC = 08:00 Berlin winter time
+    - cron: '0 7 * * *'
+  workflow_dispatch:
+    inputs:
+      dry_run:
+        description: 'Log what would be posted without posting comments'
+        required: false
+        type: boolean
+        default: true
+
+permissions:
+  contents: read
+  issues: write
+  pull-requests: read
+
+concurrency:
+  group: quiet-check
+  cancel-in-progress: false
+
+jobs:
+  quiet-check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Checkout default branch templates and scripts
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          ref: main
+          sparse-checkout: |
+            .github/comment-templates
+            .github/scripts
+          persist-credentials: false
+
+      - name: Check quiet issues and PRs
+        uses: actions/github-script@ed597411d8f924073f98dfc5c65a23a2325f34cd # v8
+        with:
+          script: |
+            const path = require('node:path');
+            const { pathToFileURL } = require('node:url');
+
+            const modPath = path.resolve(
+              process.env.GITHUB_WORKSPACE,
+              '.github/scripts/quiet-check.mjs',
+            );
+            const { isDryRun, runQuietCheck } = await import(pathToFileURL(modPath).href);
+
+            const dryRun = isDryRun({
+              eventName: context.eventName,
+              inputs: context.payload?.inputs,
+            });
+
+            await runQuietCheck({
+              github,
+              owner: context.repo.owner,
+              repo: context.repo.repo,
+              dryRun,
+              logger: core,
+            });

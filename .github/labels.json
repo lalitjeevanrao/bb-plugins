@@ -25,6 +25,16 @@
     "description": "Low priority: nice-to-have or polish"
   },
   {
+    "name": "waiting-on-author",
+    "color": "cfd3d7",
+    "description": "Waiting on the author for a reply, decision, or update"
+  },
+  {
+    "name": "needs-owner",
+    "color": "bfdadc",
+    "description": "Waiting on Lalit to review, decide, or merge"
+  },
+  {
     "name": "plugin:copilot-session-credits",
     "color": "1d76db",
     "description": "Copilot session credits plugin and Pi collector"

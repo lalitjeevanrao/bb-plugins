@@ -30,6 +30,12 @@ Single source of truth for humans, agents, and the welcome Action ([welcome.yml]
 | `e-quiet-7-days` | [e-quiet-7-days.md](e-quiet-7-days.md) | `issue`, `pr` | `bot` | `false` | Check-in after 7 quiet days |
 | `f-close` | [f-close.md](f-close.md) | `issue` | `agent` | `true` | Posted after Lalit merges/releases or decides; PR gets a one-line link |
 
+## Status labels
+
+- `waiting-on-author` — we asked the author for a reply, decision, or update.
+- `needs-owner` — Lalit must act (review, decide, or merge).
+- Posting `a-issue-triage` (A), `b-pr-review` (B, when it needs the author), `c-we-pushed` (C), or `d-issue-status` (D, when waiting on the author) adds `waiting-on-author` and removes `needs-owner`.
+
 ## Rendering
 
 Automated rendering and parsing logic lives in [render-template.mjs](../scripts/render-template.mjs) and is tested via `npm run check`.

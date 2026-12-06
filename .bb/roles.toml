@@ -1,0 +1,24 @@
+# Agent roles and model assignments for this repository.
+# This file is the only place role models are set; change it in a PR.
+# Merge and release stay with the owner.
+
+# Product owner / orchestrator: high-judgment triage, owner escalation, and template discipline.
+[roles.po]
+what = "Orchestrates: triages issues/PRs, posts locked templates, asks the owner, never merges."
+provider = "claude-code"
+model = "claude-opus-5-5"
+reasoning = "high"
+
+# Implementation worker: deep reasoning for scoped, test-backed changes in an isolated worktree.
+[roles.builder]
+what = "Builds one issue in a worktree, commits, never pushes."
+provider = "antigravity-cli"
+model = "gemini-4-neon"
+reasoning = "high"
+
+# Independent verifier: separate model family and fresh thread for diff review, checks, and mutation testing.
+[roles.reviewer]
+what = "Fresh thread. Reads the diff, runs checks, breaks each new test once. One verdict. Never edits."
+provider = "codex"
+model = "gpt-6.1-sol"
+reasoning = "medium"
