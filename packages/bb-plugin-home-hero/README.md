@@ -11,7 +11,7 @@ Each time you open Home, Home Hero picks a greeting from 30 English phrases and 
 Requires **BB 0.49.0+**. Tested on macOS.
 
 ```sh
-bb plugin install git:https://github.com/lalitjeevanrao/bb-plugins.git@home-hero/v0.1.4 --plugin home-hero
+bb plugin install git:https://github.com/lalitjeevanrao/bb-plugins.git@home-hero/v0.1.5 --plugin home-hero
 ```
 
 From a clone: `bb plugin install .` inside this directory.
