@@ -1,5 +1,12 @@
 import assert from "node:assert/strict";
-import { chooseGreeting, DEFAULT_GREETING_FONT, formatGreeting, greetingFor } from "../greeting.ts";
+import {
+  chooseGreeting,
+  DEFAULT_GREETING_FONT,
+  formatGreeting,
+  GREETING_EFFECTS,
+  greetingFor,
+  normalizeGreetingEffect,
+} from "../greeting.ts";
 
 const cases = [];
 const test = (name, fn) => cases.push({ name, fn });
@@ -39,6 +46,16 @@ test("random greetings, fonts, and effects exclude the previous picks", () => {
     assert.equal(formatGreeting(11, " ", second.label), "Hi");
   } finally {
     Math.random = random;
+  }
+});
+
+test("normalizeGreetingEffect keeps valid effects and falls back to random", () => {
+  assert.equal(normalizeGreetingEffect("random"), "random");
+  for (const effect of GREETING_EFFECTS) {
+    assert.equal(normalizeGreetingEffect(effect), effect);
+  }
+  for (const invalid of ["", "bogus", "TYPEWRITER", null, undefined, 42, {}]) {
+    assert.equal(normalizeGreetingEffect(invalid), "random");
   }
 });
 

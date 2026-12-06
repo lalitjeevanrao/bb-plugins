@@ -26,6 +26,8 @@ From a clone: `bb plugin install .` inside this directory.
 
 **Animate greeting** — on by default. Turn it off to show the full greeting immediately. Home Hero also shows the full greeting immediately when your system prefers reduced motion.
 
+**Entrance effect** — **Random** by default. Pick one of the 11 entrance animations (such as **Typewriter (left to right)** or **Fade**) to use every time you open Home, or keep **Random** to rotate them. Only applies when **Animate greeting** is on.
+
 **Icon** — optional. Pick a PNG, JPEG or WebP up to 256 KiB. The browser decodes it, the plugin server checks the real file structure and its declared type, then stores it in this plugin's private BB storage. A file that fails validation leaves the previous icon in place. **Remove** returns to a text-only greeting.
 
 ![Home Hero settings with the icon upload](docs/screenshots/home-hero-settings.png)

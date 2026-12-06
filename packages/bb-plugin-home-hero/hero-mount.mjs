@@ -1,4 +1,4 @@
-import { chooseGreeting, greetingFor } from "./greeting.ts";
+import { chooseGreeting, greetingFor, isGreetingEffect } from "./greeting.ts";
 import { applyHero, findColumn, HERO_ID } from "./hero.mjs";
 
 export const APPEARANCE_PATH = "/api/v1/plugins/home-hero/rpc/getAppearance";
@@ -84,7 +84,12 @@ export function mountHomeHero({
     const iconDataUrl = appearance.iconDataUrl ?? null;
     const label = appearance.randomizeGreeting === false ? greetingFor(hours) : greeting.label;
     const fontFamily = appearance.randomizeFont === true ? greeting.fontFamily : null;
-    const effect = appearance.animateGreeting === false ? null : greeting.effect;
+    const effect =
+      appearance.animateGreeting === false
+        ? null
+        : isGreetingEffect(appearance.greetingEffect)
+          ? appearance.greetingEffect
+          : greeting.effect;
     const key = JSON.stringify([displayName, iconDataUrl, label, fontFamily, effect]);
     const hero = doc.getElementById(HERO_ID);
     if (appliedKey === key && hero && appliedColumn === column && column.contains(hero)) return;
