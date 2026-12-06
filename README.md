@@ -12,16 +12,16 @@ Three BB plugins, one repository, released independently.
 
 Requires **BB 0.49.0+** for Home Hero and Composer Auto-collapse, **BB 0.48.1+** for Copilot session credits. Tested on macOS.
 
-Copilot commands below use the latest published tag, v0.3.5.
+Copilot commands below use the latest published tag, v0.3.6.
 ```sh
 # Copilot session credits (also needs Pi 1.5.0+ for Pi coverage)
-bb plugin install git:https://github.com/lalitjeevanrao/bb-plugins.git@v0.3.5 --plugin copilot-session-credits
+bb plugin install git:https://github.com/lalitjeevanrao/bb-plugins.git@v0.3.6 --plugin copilot-session-credits
 
 # Home Hero
-bb plugin install git:https://github.com/lalitjeevanrao/bb-plugins.git@home-hero/v0.1.5 --plugin home-hero
+bb plugin install git:https://github.com/lalitjeevanrao/bb-plugins.git@home-hero/v0.1.6 --plugin home-hero
 
 # Composer Auto-collapse
-bb plugin install git:https://github.com/lalitjeevanrao/bb-plugins.git@composer-autocollapse/v0.1.0 --plugin composer-autocollapse
+bb plugin install git:https://github.com/lalitjeevanrao/bb-plugins.git@composer-autocollapse/v0.1.1 --plugin composer-autocollapse
 ```
 
 Each plugin installs on its own: pick only the ones you want, and update or remove them separately. Use `bb plugin remove <id>` to uninstall.
