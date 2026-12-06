@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import { JSDOM } from "jsdom";
+import { GREETING_EFFECTS } from "../greeting.ts";
 import { applyHero, findColumn, HERO_ID } from "../hero.mjs";
 
 const PAGE = `<body>
@@ -49,20 +50,45 @@ test("finds the compact homepage column on narrow viewports", () => {
   dispose();
 });
 
-test("greets with the configured name", () => {
+test("random font off renders the split Palatino italic greeting and Georgia small-caps name", () => {
   const doc = page();
-  applyHero(doc, { hours: 14, displayName: "Alex" });
-  assert.equal(doc.querySelector(".bb-hero-greeting").textContent, "Afternoon, Alex");
-  assert.equal(doc.querySelector(".bb-hero-name").textContent, "Alex");
-  assert.equal(doc.querySelector(".bb-hero-hello").textContent, "Afternoon, ");
+  applyHero(doc, { displayName: "Alex", label: "Good to see you" });
+  const greeting = doc.querySelector(".bb-hero-greeting");
+  const hello = doc.querySelector(".bb-hero-hello");
+  const name = doc.querySelector(".bb-hero-name");
+  const css = doc.getElementById("bb-hero-style").textContent;
+  assert.ok(hello, "split greeting has .bb-hero-hello");
+  assert.ok(name, "split greeting has .bb-hero-name");
+  assert.equal(greeting.textContent, "Good to see you, Alex");
+  assert.equal(greeting.style.fontFamily, "");
+  assert.equal(hello.textContent, "Good to see you, ");
+  assert.equal(name.textContent, "Alex");
+  assert.match(css, /\.bb-hero-hello\{font-family:Palatino,'Palatino Linotype',serif;font-style:italic\}/);
+  assert.match(css, /\.bb-hero-name\{font-family:Georgia,serif;font-weight:400;font-variant:small-caps\}/);
+
+  const blank = page();
+  applyHero(blank, { displayName: "   ", label: "Good to see you" });
+  assert.equal(blank.querySelector(".bb-hero-greeting").textContent, "Good to see you");
+  assert.equal(blank.querySelector(".bb-hero-hello").textContent, "Good to see you");
+  assert.equal(blank.querySelector(".bb-hero-name").textContent, "");
+});
+
+test("the greeting and name share one font", () => {
+  const doc = page();
+  applyHero(doc, { displayName: "Alex", label: "Hello there", fontFamily: "Georgia, serif" });
+  const greeting = doc.querySelector(".bb-hero-greeting");
+  assert.equal(greeting.textContent, "Hello there, Alex");
+  assert.equal(greeting.style.fontFamily, "Georgia, serif");
+  assert.ok(greeting.classList.contains("bb-hero-single"));
+  assert.equal(greeting.children.length, 0);
 });
 
 test("treats the name as text, never markup", () => {
   const doc = page();
   applyHero(doc, { hours: 9, displayName: "<b>Alex</b>" });
-  const name = doc.querySelector(".bb-hero-name");
-  assert.equal(name.textContent, "<b>Alex</b>");
-  assert.equal(name.querySelector("b"), null);
+  const greeting = doc.querySelector(".bb-hero-greeting");
+  assert.equal(greeting.textContent, "Morning, <b>Alex</b>");
+  assert.equal(greeting.querySelector("b"), null);
 });
 
 test("shows the uploaded icon only when one exists", () => {
@@ -106,10 +132,42 @@ test("disposal removes the hero, styles and column marker", () => {
   assert.equal(doc.getElementById("bb-hero-style"), null);
 });
 
-test("reduced motion shows the full greeting immediately", () => {
+test("turning off effects or reducing motion shows the full greeting immediately", () => {
+  for (const options of [{ effect: null }, { effect: "typewriter", reducedMotion: true }, { effect: "rise", reducedMotion: true }]) {
+    const doc = page();
+    doc.defaultView.requestAnimationFrame = () => assert.fail("should not queue a typing frame");
+    applyHero(doc, { hours: 9, displayName: "Alex", ...options });
+    assert.equal(doc.querySelector(".bb-hero-greeting").textContent, "Morning, Alex");
+    assert.equal(doc.querySelector(".bb-hero-hello").textContent, "Morning, ");
+    assert.equal(doc.querySelector(".bb-hero-name").textContent, "Alex");
+    assert.equal(doc.getElementById(HERO_ID).hasAttribute("data-bb-hero-effect"), false);
+  }
+});
+
+test("a CSS effect animates the full greeting without typing", () => {
   const doc = page();
-  applyHero(doc, { hours: 9, displayName: "Alex", reducedMotion: true });
-  assert.equal(doc.querySelector(".bb-hero-greeting").textContent, "Morning, Alex");
+  doc.defaultView.requestAnimationFrame = () => assert.fail("should not queue a typing frame");
+  applyHero(doc, { hours: 9, displayName: "Alex", iconDataUrl: PNG, effect: "rise" });
+  const greeting = doc.querySelector(".bb-hero-greeting");
+  const css = doc.getElementById("bb-hero-style").textContent;
+  assert.equal(greeting.textContent, "Morning, Alex");
+  assert.equal(doc.getElementById(HERO_ID).getAttribute("data-bb-hero-effect"), "rise");
+  assert.equal(greeting.style.getPropertyValue("--bb-hero-entrance"), "bb-hero-rise");
+  assert.match(css, /:not\(\[data-bb-hero-effect="typewriter"\]\)\s+\.bb-hero-icon\s*\{[^}]*animation:\s*bb-hero-in\b/);
+});
+
+test("every non-typewriter effect has a matching @keyframes in the injected CSS", () => {
+  const cssEffects = GREETING_EFFECTS.filter(effect => effect !== "typewriter");
+  assert.ok(cssEffects.length > 0);
+  for (const effect of cssEffects) {
+    const doc = page();
+    applyHero(doc, { hours: 9, displayName: "Alex", effect });
+    const css = doc.getElementById("bb-hero-style").textContent;
+    const greeting = doc.querySelector(".bb-hero-greeting");
+    assert.equal(doc.getElementById(HERO_ID).getAttribute("data-bb-hero-effect"), effect);
+    assert.equal(greeting.style.getPropertyValue("--bb-hero-entrance"), `bb-hero-${effect}`);
+    assert.match(css, new RegExp(`@keyframes\\s+bb-hero-${effect}\\b`), `missing @keyframes for ${effect}`);
+  }
 });
 
 test("renders the full greeting when requestAnimationFrame is unavailable", () => {
@@ -169,6 +227,8 @@ test("typing grows the in-flow greeting and writes only on character change", as
 
     pump(2200);
     assert.equal(greeting.textContent, "Morning, Alex");
+    assert.equal(greeting.querySelector(".bb-hero-hello").textContent, "Morning, ");
+    assert.equal(greeting.querySelector(".bb-hero-name").textContent, "Alex");
     assert.equal(queue.length, 0, "typing stops after the final frame");
 
     dispose();
@@ -208,6 +268,13 @@ test("ignores a generic mx-auto column with no home composer target", () => {
   assert.equal(doc.querySelectorAll(`#${HERO_ID}`).length, 0);
   assert.equal(doc.getElementById("bb-hero-style"), null);
   dispose();
+});
+
+test("ignores the outgoing composer while opening settings", () => {
+  const { window } = new JSDOM(PAGE, { url: "http://bb.local/" });
+  assert.equal(findColumn(window.document)?.id, "column");
+  window.history.pushState(null, "", "/settings/plugins/home-hero");
+  assert.equal(findColumn(window.document), null);
 });
 
 test("a page without a composer column is harmless", () => {

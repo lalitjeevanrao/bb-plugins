@@ -18,7 +18,7 @@ Copilot commands below use the latest published tag, v0.3.5.
 bb plugin install git:https://github.com/lalitjeevanrao/bb-plugins.git@v0.3.5 --plugin copilot-session-credits
 
 # Home Hero
-bb plugin install git:https://github.com/lalitjeevanrao/bb-plugins.git@home-hero/v0.1.3 --plugin home-hero
+bb plugin install git:https://github.com/lalitjeevanrao/bb-plugins.git@home-hero/v0.1.4 --plugin home-hero
 
 # Composer Auto-collapse
 bb plugin install git:https://github.com/lalitjeevanrao/bb-plugins.git@composer-autocollapse/v0.1.0 --plugin composer-autocollapse

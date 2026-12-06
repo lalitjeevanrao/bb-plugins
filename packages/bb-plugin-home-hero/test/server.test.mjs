@@ -9,13 +9,41 @@ const svg = `data:image/svg+xml;base64,${Buffer.from('<svg xmlns="http://www.w3.
 const cases = [];
 const test = (name, fn) => cases.push({ name, fn });
 
-test("a fresh install has no name and no icon", async () => {
+test("a fresh install randomizes and animates the greeting and keeps the default split font", async () => {
   const { bb, harness } = createFakePluginHost({ pluginId: "home-hero" });
   plugin(bb);
   assert.deepEqual(await harness.behavior.callRpc("getAppearance", null), {
     displayName: "",
     iconDataUrl: null,
+    randomizeFont: false,
+    randomizeGreeting: true,
+    animateGreeting: true,
   });
+  await harness.lifecycle.dispose();
+});
+
+test("an existing install keeps default split font and can toggle each setting independently", async () => {
+  const { bb, harness } = createFakePluginHost({ pluginId: "home-hero", settings: { displayName: "Alex" } });
+  plugin(bb);
+  const initial = await harness.behavior.callRpc("getAppearance", null);
+  assert.equal(initial.displayName, "Alex");
+  assert.equal(initial.randomizeFont, false);
+  assert.equal(initial.randomizeGreeting, true);
+  assert.equal(initial.animateGreeting, true);
+  await harness.behavior.setSettings({ randomizeFont: true });
+  const withRandomFont = await harness.behavior.callRpc("getAppearance", null);
+  assert.equal(withRandomFont.randomizeFont, true);
+  assert.equal(withRandomFont.randomizeGreeting, true);
+  assert.equal(withRandomFont.animateGreeting, true);
+  await harness.behavior.setSettings({ animateGreeting: false });
+  const saved = await harness.behavior.callRpc("setIcon", { iconDataUrl: png });
+  assert.equal(saved.randomizeFont, true);
+  assert.equal(saved.randomizeGreeting, true);
+  assert.equal(saved.animateGreeting, false);
+  await harness.behavior.setSettings({ randomizeGreeting: false, randomizeFont: false });
+  const updated = await harness.behavior.callRpc("getAppearance", null);
+  assert.equal(updated.randomizeGreeting, false);
+  assert.equal(updated.randomizeFont, false);
   await harness.lifecycle.dispose();
 });
 
