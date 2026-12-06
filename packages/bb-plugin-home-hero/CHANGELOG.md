@@ -1,5 +1,19 @@
 # Changelog
 
+## 0.1.4
+
+- Each visit to Home now rotates through 30 English greetings and 11 entrance
+  effects (including the classic typewriter), both on by default with
+  independent settings to switch back to time-of-day wording or disable
+  animation.
+- **Randomize font** is off by default, keeping the original Palatino italic
+  greeting and Georgia small-caps name; turning it on rotates five local font
+  stacks across the whole greeting line.
+- All 11 entrance effects respect `prefers-reduced-motion: reduce`, showing the
+  full greeting immediately; uploaded icons fade in alongside non-typewriter
+  effects.
+- Thanks to @docomoz for the greetings, fonts and effects (#23, #24).
+
 ## 0.1.3
 
 - The icon setting now renders as a native settings card row, matching the
