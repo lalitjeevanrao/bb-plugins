@@ -9,6 +9,7 @@ import {
   DEFAULT_OWNER,
   QUIET_MS,
   TEMPLATE_ID,
+  WAITING_ON_AUTHOR,
   WAITING_ON_PLACEHOLDER,
   determineWaitingOn,
   evaluateItem,
@@ -49,6 +50,7 @@ function makePr(overrides = {}) {
     created_at: isoBefore(10 * DAY_MS),
     comments: [],
     reviews: [],
+    reviewComments: [],
     commits: [],
     checkRuns: [],
     combinedStatus: null,
@@ -180,7 +182,8 @@ test('draft text equals rendered E template exactly and selects waiting-on accur
 
   const prFailingCheck = makePr({
     number: 53,
-    reviews: [{ user: { login: DEFAULT_OWNER }, state: 'CHANGES_REQUESTED', submitted_at: isoBefore(8 * DAY_MS) }],
+    reviews: [{ user: { login: DEFAULT_OWNER }, state: 'CHANGES_REQUESTED', submitted_at: isoBefore(9 * DAY_MS) }],
+    comments: [{ user: { login: 'demo-user', type: 'User' }, created_at: isoBefore(8 * DAY_MS), body: 'Updated branch' }],
     checkRuns: [{ status: 'completed', conclusion: 'failure' }],
   });
   const [ciDraft] = pickQuiet([prFailingCheck], NOW);
@@ -196,23 +199,149 @@ test('draft text equals rendered E template exactly and selects waiting-on accur
   );
 
   const prPendingCheck = makePr({
-    reviews: [{ user: { login: DEFAULT_OWNER }, state: 'COMMENTED', submitted_at: isoBefore(8 * DAY_MS) }],
+    reviews: [{ user: { login: DEFAULT_OWNER }, state: 'COMMENTED', submitted_at: isoBefore(9 * DAY_MS) }],
+    comments: [{ user: { login: 'demo-user', type: 'User' }, created_at: isoBefore(8 * DAY_MS), body: 'Pushed fix' }],
     checkRuns: [{ status: 'in_progress', conclusion: null }],
   });
   assert.equal(determineWaitingOn(prPendingCheck), 'CI');
 
   const prEmptyLegacyStatus = makePr({
-    reviews: [{ user: { login: DEFAULT_OWNER }, state: 'COMMENTED', submitted_at: isoBefore(8 * DAY_MS) }],
+    reviews: [{ user: { login: DEFAULT_OWNER }, state: 'COMMENTED', submitted_at: isoBefore(9 * DAY_MS) }],
+    comments: [{ user: { login: 'demo-user', type: 'User' }, created_at: isoBefore(8 * DAY_MS), body: 'Ready again' }],
     checkRuns: [{ status: 'completed', conclusion: 'success' }],
     combinedStatus: { state: 'pending', total_count: 0, statuses: [] },
   });
   assert.equal(determineWaitingOn(prEmptyLegacyStatus), 'review');
 
   const prFailingLegacyStatus = makePr({
-    reviews: [{ user: { login: DEFAULT_OWNER }, state: 'COMMENTED', submitted_at: isoBefore(8 * DAY_MS) }],
+    reviews: [{ user: { login: DEFAULT_OWNER }, state: 'COMMENTED', submitted_at: isoBefore(9 * DAY_MS) }],
+    comments: [{ user: { login: 'demo-user', type: 'User' }, created_at: isoBefore(8 * DAY_MS), body: 'Retrying' }],
     combinedStatus: { state: 'failure', total_count: 1, statuses: [{ state: 'failure' }] },
   });
   assert.equal(determineWaitingOn(prFailingLegacyStatus), 'CI');
+});
+
+test('owner spoke last uses "your 👍, please" and author spoke last uses "review" (issue + PR, ignoring E and bot comments)', () => {
+  const oldEBody = renderQuietComment({ author: 'demo-user', waitingOn: WAITING_ON_AUTHOR });
+
+  // Issue: owner spoke last (even with later bot + old E comment) -> "your 👍, please".
+  const issueOwnerLast = makeIssue({
+    number: 61,
+    created_at: isoBefore(20 * DAY_MS),
+    comments: [
+      { user: { login: DEFAULT_OWNER, type: 'User' }, created_at: isoBefore(15 * DAY_MS), body: 'Does this design work for you?' },
+      { user: { login: 'github-actions[bot]', type: 'Bot' }, created_at: isoBefore(14 * DAY_MS), body: 'Automated note' },
+      { user: { login: 'helper-human', type: 'User' }, created_at: isoBefore(8 * DAY_MS), body: oldEBody },
+    ],
+  });
+  const [issueOwnerDraft] = pickQuiet([issueOwnerLast], NOW);
+  assert.equal(issueOwnerDraft.waitingOn, WAITING_ON_AUTHOR);
+  assert.equal(
+    issueOwnerDraft.body,
+    `Update @demo-user: not forgotten. Thanks for your patience.\n\n**Waiting on:** your 👍, please.\n\n${FOOTER}`,
+  );
+
+  // Issue: owner commented, then author replied last -> "review".
+  const issueAuthorLast = makeIssue({
+    number: 62,
+    created_at: isoBefore(20 * DAY_MS),
+    comments: [
+      { user: { login: DEFAULT_OWNER, type: 'User' }, created_at: isoBefore(15 * DAY_MS), body: 'Can you share steps?' },
+      { user: { login: 'demo-user', type: 'User' }, created_at: isoBefore(10 * DAY_MS), body: 'Added steps above.' },
+      { user: { login: 'github-actions[bot]', type: 'Bot' }, created_at: isoBefore(8 * DAY_MS), body: oldEBody },
+    ],
+  });
+  const [issueAuthorDraft] = pickQuiet([issueAuthorLast], NOW);
+  assert.equal(issueAuthorDraft.waitingOn, 'review');
+
+  // PR: owner reviewed last (even with later bot + old E comment) -> "your 👍, please".
+  const prOwnerReviewedLast = makePr({
+    number: 63,
+    created_at: isoBefore(20 * DAY_MS),
+    reviews: [{ user: { login: DEFAULT_OWNER, type: 'User' }, state: 'CHANGES_REQUESTED', submitted_at: isoBefore(14 * DAY_MS) }],
+    comments: [
+      { user: { login: 'github-actions[bot]', type: 'Bot' }, created_at: isoBefore(8 * DAY_MS), body: oldEBody },
+    ],
+    checkRuns: [{ status: 'completed', conclusion: 'failure' }],
+  });
+  const [prOwnerDraft] = pickQuiet([prOwnerReviewedLast], NOW);
+  assert.equal(prOwnerDraft.waitingOn, WAITING_ON_AUTHOR);
+  assert.equal(
+    prOwnerDraft.body,
+    `Update @demo-user: not forgotten. Thanks for your patience.\n\n**Waiting on:** your 👍, please.\n\n${FOOTER}`,
+  );
+
+  // PR: owner left latest inline review comment -> "your 👍, please".
+  const prOwnerInlineLast = makePr({
+    number: 64,
+    created_at: isoBefore(20 * DAY_MS),
+    reviewComments: [
+      { user: { login: DEFAULT_OWNER, type: 'User' }, created_at: isoBefore(10 * DAY_MS), body: 'Could you rename this?' },
+    ],
+  });
+  assert.equal(determineWaitingOn(prOwnerInlineLast), WAITING_ON_AUTHOR);
+
+  // PR: owner reviewed, then author replied inline last -> "review".
+  const prAuthorInlineLast = makePr({
+    number: 65,
+    created_at: isoBefore(20 * DAY_MS),
+    reviews: [{ user: { login: DEFAULT_OWNER, type: 'User' }, state: 'COMMENTED', submitted_at: isoBefore(12 * DAY_MS) }],
+    reviewComments: [
+      { user: { login: 'demo-user', type: 'User' }, created_at: isoBefore(9 * DAY_MS), body: 'Renamed as suggested.' },
+    ],
+    checkRuns: [{ status: 'completed', conclusion: 'success' }],
+  });
+  const [prAuthorDraft] = pickQuiet([prAuthorInlineLast], NOW);
+  assert.equal(prAuthorDraft.waitingOn, 'review');
+});
+
+test('old PR with a 1-hour-old inline review-thread reply gets no E', async () => {
+  const inlineReplyPr = makePr({
+    number: 66,
+    created_at: isoBefore(20 * DAY_MS),
+    reviews: [{ user: { login: DEFAULT_OWNER, type: 'User' }, state: 'COMMENTED', submitted_at: isoBefore(15 * DAY_MS) }],
+    reviewComments: [
+      { user: { login: 'demo-user', type: 'User' }, created_at: isoBefore(HOUR_MS), body: 'Replying inline now.' },
+    ],
+  });
+  assert.deepEqual(pickQuiet([inlineReplyPr], NOW), []);
+  assert.equal(evaluateItem(inlineReplyPr, NOW).reason, 'active-within-window');
+
+  let reviewCommentsFetchedFor = null;
+  const createdComments = [];
+  const fakeGithub = {
+    paginate: async (fn, params) => fn(params),
+    rest: {
+      issues: {
+        listForRepo: async () => [makePr({ number: 67, created_at: isoBefore(20 * DAY_MS) })],
+        listComments: async () => [],
+        createComment: async (params) => {
+          createdComments.push(params);
+        },
+      },
+      pulls: {
+        list: async () => [{ number: 67, head: { sha: 'deadbeef' } }],
+        listReviews: async () => [],
+        listReviewComments: async (params) => {
+          reviewCommentsFetchedFor = params.pull_number;
+          return [{ user: { login: 'demo-user', type: 'User' }, created_at: isoBefore(HOUR_MS), body: 'Inline reply' }];
+        },
+        listCommits: async () => [],
+      },
+    },
+  };
+
+  const result = await runQuietCheck({
+    github: fakeGithub,
+    owner: DEFAULT_OWNER,
+    repo: 'bb-plugins',
+    dryRun: false,
+    now: NOW,
+    logger: { info() {}, error() {} },
+  });
+  assert.equal(reviewCommentsFetchedFor, 67, 'runQuietCheck must paginate pulls.listReviewComments for open PRs');
+  assert.equal(result.candidates.length, 0);
+  assert.equal(createdComments.length, 0);
 });
 
 test('isDryRun defaults true on workflow_dispatch and false on schedule', () => {
@@ -238,6 +367,7 @@ test('runQuietCheck supports dry_run and collects per-item comment errors withou
     const listPulls = async () => [];
     const listComments = async () => [];
     const listReviews = async () => [];
+    const listReviewComments = async () => [];
     const listCommits = async () => [];
 
     return {
@@ -254,7 +384,7 @@ test('runQuietCheck supports dry_run and collects per-item comment errors withou
             createdComments.push(params);
           },
         },
-        pulls: { list: listPulls, listReviews, listCommits },
+        pulls: { list: listPulls, listReviews, listReviewComments, listCommits },
       },
     };
   }

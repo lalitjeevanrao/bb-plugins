@@ -12,8 +12,16 @@ export const QUIET_MS = QUIET_DAYS * 24 * 60 * 60 * 1000;
 export const DEFAULT_OWNER = 'lalitjeevanrao';
 export const TEMPLATE_ID = 'e-quiet-7-days';
 export const WAITING_ON_PLACEHOLDER = 'review | design call | CI | your 👍, please';
+export const WAITING_ON_AUTHOR = 'your 👍, please';
 
 const PASSING_CHECK_CONCLUSIONS = new Set(['success', 'neutral', 'skipped']);
+
+function isBotActor(user) {
+  const login = user?.login;
+  const type = user?.type;
+  if (type === 'Bot') return true;
+  return typeof login === 'string' && login.toLowerCase().endsWith('[bot]');
+}
 
 function toTimestamp(value) {
   if (value instanceof Date) {
@@ -93,6 +101,9 @@ export function lastActivityTimestamp(item) {
   for (const review of item.reviews || []) {
     consider(review?.submitted_at ?? review?.created_at);
   }
+  for (const reviewComment of item.reviewComments || []) {
+    consider(reviewComment?.created_at);
+  }
   for (const commit of item.commits || []) {
     consider(
       commit?.committed_at ??
@@ -126,11 +137,53 @@ export function hasFailingOrPendingChecks(item) {
   return false;
 }
 
-export function determineWaitingOn(item, owner = DEFAULT_OWNER) {
+export function latestActivityActor(item, { templatesDir = DEFAULT_TEMPLATES_DIR } = {}) {
+  let latestMs = toTimestamp(item?.created_at);
+  const itemAuthor = item?.user?.login ?? item?.author;
+  let latestLogin =
+    latestMs !== null && typeof itemAuthor === 'string' && !isBotActor(item?.user)
+      ? itemAuthor.toLowerCase()
+      : null;
+
+  const consider = (rawTimestamp, user, body) => {
+    if (isBotActor(user)) return;
+    if (isQuietCheckComment(body, templatesDir)) return;
+    const ms = toTimestamp(rawTimestamp);
+    if (ms === null) return;
+    if (latestMs === null || ms >= latestMs) {
+      latestMs = ms;
+      latestLogin = typeof user?.login === 'string' ? user.login.toLowerCase() : null;
+    }
+  };
+
+  for (const comment of item?.comments || []) {
+    consider(comment?.created_at, comment?.user, comment?.body);
+  }
+  for (const review of item?.reviews || []) {
+    if (review?.state === 'PENDING') continue;
+    consider(review?.submitted_at ?? review?.created_at, review?.user, review?.body);
+  }
+  for (const reviewComment of item?.reviewComments || []) {
+    consider(reviewComment?.created_at, reviewComment?.user, reviewComment?.body);
+  }
+
+  return latestLogin;
+}
+
+export function determineWaitingOn(
+  item,
+  owner = DEFAULT_OWNER,
+  { templatesDir = DEFAULT_TEMPLATES_DIR } = {},
+) {
+  const ownerLower = String(owner || DEFAULT_OWNER).toLowerCase();
+  const lastActor = latestActivityActor(item, { templatesDir });
+  if (lastActor === ownerLower) {
+    return WAITING_ON_AUTHOR;
+  }
+
   const isPullRequest = Boolean(item?.isPullRequest ?? item?.pull_request);
   if (!isPullRequest) return 'review';
 
-  const ownerLower = String(owner || DEFAULT_OWNER).toLowerCase();
   const reviews = Array.isArray(item?.reviews) ? item.reviews : [];
   const hasOwnerReview = reviews.some(
     (review) =>
@@ -208,7 +261,7 @@ export function evaluateItem(
     };
   }
 
-  const waitingOn = determineWaitingOn(item, owner);
+  const waitingOn = determineWaitingOn(item, owner, { templatesDir });
   const body = renderQuietComment({ author: login, waitingOn, owner, templatesDir });
   return {
     post: true,
@@ -275,12 +328,19 @@ export async function runQuietCheck({
 
       const isPullRequest = Boolean(item.pull_request);
       let reviews = [];
+      let reviewComments = [];
       let commits = [];
       let checkRuns = [];
       let combinedStatus = null;
 
       if (isPullRequest) {
         reviews = await github.paginate(github.rest.pulls.listReviews, {
+          owner,
+          repo,
+          pull_number: item.number,
+          per_page: 100,
+        });
+        reviewComments = await github.paginate(github.rest.pulls.listReviewComments, {
           owner,
           repo,
           pull_number: item.number,
@@ -332,6 +392,7 @@ export async function runQuietCheck({
         isPullRequest,
         comments,
         reviews,
+        reviewComments,
         commits,
         checkRuns,
         combinedStatus,
