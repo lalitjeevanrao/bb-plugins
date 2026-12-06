@@ -22,3 +22,4 @@ Contributions are welcome. Keep changes focused and easy to verify.
 - **Credit kept:** You stay the commit author, and release notes credit you.
 
 Maintainer comment conventions and reply templates live in [.github/comment-templates](.github/comment-templates/README.md).
+Agent roles and model assignments live in [.bb/roles.toml](.bb/roles.toml).
