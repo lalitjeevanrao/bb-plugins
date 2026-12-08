@@ -17,6 +17,7 @@ const expected = [
   ['copilot-session-credits', './packages/bb-plugin-copilot-session-credits'],
   ['home-hero', './packages/bb-plugin-home-hero'],
   ['composer-autocollapse', './packages/bb-plugin-composer-autocollapse'],
+  ['antigravity-weather', './packages/bb-plugin-antigravity-weather'],
 ];
 assert.deepEqual(
   index.plugins.map(entry => [entry.name, entry.source]),
@@ -65,7 +66,7 @@ assert.deepEqual(rootManifest.pi.extensions, ['./packages/bb-plugin-copilot-sess
 // Each new plugin releases on its own schedule, so this check only requires a
 // parseable version and declared engines; exact versions live in release receipts.
 const SEMVER = /^\d+\.\d+\.\d+(-[0-9A-Za-z.-]+)?$/;
-for (const name of ['home-hero', 'composer-autocollapse']) {
+for (const name of ['home-hero', 'composer-autocollapse', 'antigravity-weather']) {
   const manifest = read(`./packages/bb-plugin-${name}/package.json`);
   assert.match(manifest.version, SEMVER, `${name} version is valid semver`);
   assert.ok(manifest.engines?.bb && manifest.engines?.bbPluginSdk, `${name} declares its BB and plugin SDK engines`);

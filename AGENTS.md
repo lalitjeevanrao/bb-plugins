@@ -1,8 +1,8 @@
 # Repository rules
 
 This repository is the public home of the BB plugin collection. It currently
-publishes `copilot-session-credits`; `home-hero` and `composer-autocollapse`
-join it under `packages/`.
+publishes `copilot-session-credits`; `home-hero`, `composer-autocollapse` and
+`antigravity-weather` join it under `packages/`.
 
 ## Work tracking
 
