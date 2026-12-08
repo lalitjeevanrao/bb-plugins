@@ -537,6 +537,75 @@ test('mount: a poll that started before Hide cannot bring snow back', async () =
   dispose();
 });
 
+test('mount: a poll that started during a save cannot undo it after the save lands', async () => {
+  const window = dom();
+  const reads = [];
+  const saves = [];
+  const dispose = mount(window, state(), {
+    fetchState: () => { const d = deferred(); reads.push(d); return d.promise; },
+    setThreadHidden: () => { const d = deferred(); saves.push(d); return d.promise; },
+  });
+  await settle();
+  for (const read of reads.splice(0)) read.resolve(state());
+  hover(window, true);
+  pill(window).click(); // hide; the save is now in flight
+  await settle();
+  window.document.dispatchEvent(new window.Event('visibilitychange')); // a poll starts during the save
+  await settle();
+  assert.equal(reads.length, 1, 'a read started while saving');
+  saves[0].resolve(state(SNOW, ['thr_abc123']));
+  await settle();
+  assert.equal(sky(window).style.display, 'none');
+  reads[0].resolve(state()); // that read's older answer: not hidden
+  await settle();
+  assert.equal(sky(window).style.display, 'none', 'a read older than the finished save is dropped');
+  dispose();
+});
+
+test('mount: keyboard focus in the composer shows the pill, and it stays while focus is on it', async () => {
+  const window = dom();
+  const dispose = mount(window);
+  await settle();
+  const doc = window.document;
+  const button = pill(window);
+  assert.equal(button.getAttribute('tabindex'), '-1');
+  doc.querySelector('[contenteditable]').focus();
+  assert.equal(button.getAttribute('tabindex'), '0', 'focus in the composer exposes the pill');
+  assert.equal(button.getAttribute('aria-hidden'), 'false');
+  button.focus();
+  assert.equal(button.getAttribute('tabindex'), '0', 'moving focus onto the pill keeps it');
+  const outside = doc.createElement('input');
+  doc.body.append(outside);
+  outside.focus();
+  assert.equal(button.getAttribute('tabindex'), '-1', 'leaving the composer hides it again');
+  assert.equal(button.getAttribute('aria-hidden'), 'true');
+  dispose();
+});
+
+test('mount: manual disposal drops its abort listener', async () => {
+  const window = dom();
+  const listeners = new Set();
+  const signal = { aborted: false, addEventListener: (type, fn) => listeners.add(fn), removeEventListener: (type, fn) => listeners.delete(fn) };
+  for (let i = 0; i < 2; i += 1) {
+    const dispose = mount(window, state(), { signal });
+    await settle();
+    dispose();
+  }
+  assert.equal(listeners.size, 0, 'no disposed mount stays reachable from the signal');
+});
+
+test('mount: disposal disposes each scene, not just its nodes', async () => {
+  const window = dom();
+  let disconnects = 0;
+  window.ResizeObserver = class { observe() {} disconnect() { disconnects += 1; } };
+  const dispose = mount(window);
+  await settle();
+  assert.equal(hosts(window).length, 1);
+  dispose();
+  assert.equal(disconnects, 1, 'the scene released its observer');
+  delete window.ResizeObserver;
+});
+
 test('mount: saves run in click order and an older answer does not undo a newer click', async () => {
   const window = dom();
   const saves = [];

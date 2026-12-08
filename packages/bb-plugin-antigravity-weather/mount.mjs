@@ -79,6 +79,7 @@ function createScene(root, env) {
 
   let hidden = false;
   let hovering = false;
+  let focused = false;
   let leaveTimer = null;
   let width = 0;
   let height = 0;
@@ -102,7 +103,7 @@ function createScene(root, env) {
   const skyInfo = () => ({ w: skyWidth(), band: BAND, left: PAD, right: PAD + width, surface });
 
   const paintButton = () => {
-    const show = hovering || doc.activeElement === button;
+    const show = hovering || focused;
     button.style.opacity = show ? '0.9' : '0';
     button.style.transform = show ? 'translateY(0)' : 'translateY(3px)';
     button.style.pointerEvents = show ? 'auto' : 'none';
@@ -116,9 +117,14 @@ function createScene(root, env) {
   };
   const onEnter = () => { clearTimeout(leaveTimer); hovering = true; paintButton(); };
   const onLeave = () => { clearTimeout(leaveTimer); leaveTimer = setTimeout(() => { hovering = false; paintButton(); }, HOVER_LEAVE_MS); };
+  // Keyboard users: focus anywhere in the composer (the pill included) shows the pill.
+  // A move inside the composer fires focusout then focusin, so it ends shown.
+  const onFocusIn = () => { focused = true; paintButton(); };
+  const onFocusOut = () => { focused = false; paintButton(); };
   const onClick = event => { event.preventDefault(); event.stopPropagation(); onToggle(!hidden); };
   button.addEventListener('click', onClick);
-  button.addEventListener('blur', paintButton);
+  root.addEventListener('focusin', onFocusIn);
+  root.addEventListener('focusout', onFocusOut);
   root.addEventListener('pointerenter', onEnter);
   root.addEventListener('pointerleave', onLeave);
   setLabel();
@@ -351,7 +357,8 @@ function createScene(root, env) {
       observer?.disconnect();
       clearTimeout(leaveTimer);
       button.removeEventListener('click', onClick);
-      button.removeEventListener('blur', paintButton);
+      root.removeEventListener('focusin', onFocusIn);
+      root.removeEventListener('focusout', onFocusOut);
       root.removeEventListener('pointerenter', onEnter);
       root.removeEventListener('pointerleave', onLeave);
       host.remove();
@@ -413,6 +420,8 @@ export function mountWeather({
   const pending = new Map();
   /** Bumped on every click; an answer from before the latest click is stale. */
   let version = 0;
+  /** Bumped on every click and every finished save; a read from an older epoch is stale. */
+  let epoch = 0;
   let saving = 0;
   let writes = Promise.resolve();
   let disposed = false;
@@ -443,12 +452,14 @@ export function mountWeather({
         return;
       }
       const mine = ++version;
+      epoch += 1;
       pending.set(threadId, { hide, version: mine });
       scan();
       // Saves run one at a time, in click order, so the server ends on the last click.
       saving += 1;
       const done = ok => value => {
         saving -= 1;
+        epoch += 1;
         if (pending.get(threadId)?.version === mine) pending.delete(threadId);
         if (mine !== version) return; // a newer click owns the outcome
         if (ok && value) applyState(value); else if (!ok) refresh(); else scan();
@@ -505,10 +516,10 @@ export function mountWeather({
     scan();
   };
   const refresh = () => {
-    const asked = version;
+    const asked = epoch;
     Promise.resolve().then(fetchState).then(value => {
-      // Drop a read that a click overtook, or that may predate a save still in flight.
-      if (asked === version && saving === 0) applyState(value);
+      // Drop a read that a click or a finished save overtook, or that may predate a save in flight.
+      if (asked === epoch && saving === 0) applyState(value);
     }, () => {});
   };
   const awake = () => doc.visibilityState !== 'hidden';
@@ -535,6 +546,7 @@ export function mountWeather({
     clearScenes();
     for (const stray of doc.querySelectorAll(`[${HOST_ATTR}]`)) stray.remove();
     if (activeDispose === dispose) activeDispose = null;
+    signal?.removeEventListener('abort', dispose);
   };
   activeDispose = dispose;
 
