@@ -22,10 +22,14 @@ publishes `copilot-session-credits`; `home-hero`, `composer-autocollapse` and
 
 ## Releases
 
-- `copilot-session-credits` keeps the unprefixed `vX.Y.Z` namespace and the root
-  Pi companion entry at `package.json#pi`.
-- New plugins use prefixed tags, for example `home-hero/v0.1.0`, installed with
-  `--plugin home-hero` or a range plus `--tag-prefix home-hero/`.
+- Every plugin uses prefixed tags `<plugin id>/vX.Y.Z`, for example
+  `copilot-session-credits/v0.3.7` or `home-hero/v0.1.0`, installed with
+  `--plugin <id>` or a range plus `--tag-prefix <id>/`. The root Pi companion
+  entry stays at `package.json#pi` and follows the credits tag.
+- Credits releases up to v0.3.6 have bare `vX.Y.Z` tags. They stay. Until the owner
+  says stop, each credits release also gets a bare `vX.Y.Z` copy on the same
+  commit, so installs that follow bare tags keep updating. Never delete, move
+  or retag either one. See `docs/releasing.md`.
 - Git direct installation is the distribution mechanism. No npm publication.
 
 ## Privacy and publication boundaries

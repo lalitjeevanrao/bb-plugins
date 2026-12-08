@@ -5,7 +5,13 @@
 - The repository now hosts three independently released BB plugins: Copilot session credits, Home Hero and Composer Auto-collapse.
 - Home Hero: greeting with an optional name and a validated icon upload.
 - Composer Auto-collapse: focus-out and idle collapse that keeps drafts.
-- Credits keep their unprefixed tags; the new plugins use `home-hero/` and `composer-autocollapse/` tag prefixes.
+- Home Hero and Composer Auto-collapse use `home-hero/` and `composer-autocollapse/` tag prefixes.
+
+## [0.3.7] — 2026-12-08
+
+- Release tags: credits now use `copilot-session-credits/vX.Y.Z`, the same style as the other plugins, so the BB marketplace can list the plugin from its own releases (#43).
+- v0.3.7 also carries a bare `v0.3.7` tag on the same commit, so installs that follow bare `vX.Y.Z` tags still receive it. Tags v0.2.0 to v0.3.6 are unchanged.
+- The Pi install command shown in the plugin and in the docs now names `copilot-session-credits/v0.3.7`. Update the Pi companion to this source. No change to accounting, receipts or the BB plugin's behaviour.
 
 ## [0.3.6] — 2026-12-06
 

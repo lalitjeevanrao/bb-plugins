@@ -13,10 +13,10 @@ Four BB plugins, one repository, released independently.
 
 Requires **BB 0.49.0+** for Home Hero, Composer Auto-collapse and Antigravity Weather, **BB 0.48.1+** for Copilot session credits. Tested on macOS.
 
-Copilot commands below use the latest published tag, v0.3.6.
+Copilot commands below use the latest published tag, `copilot-session-credits/v0.3.7`.
 ```sh
 # Copilot session credits (also needs Pi 1.5.0+ for Pi coverage)
-bb plugin install git:https://github.com/lalitjeevanrao/bb-plugins.git@v0.3.6 --plugin copilot-session-credits
+bb plugin install git:https://github.com/lalitjeevanrao/bb-plugins.git@copilot-session-credits/v0.3.7 --plugin copilot-session-credits
 
 # Home Hero
 bb plugin install git:https://github.com/lalitjeevanrao/bb-plugins.git@home-hero/v0.1.6 --plugin home-hero
@@ -34,7 +34,7 @@ From a local clone, `bb plugin install . --plugin <name>` installs the same pack
 
 ## Releases
 
-Credits keeps the unprefixed `vX.Y.Z` tags and stays compatible with the existing install and Pi sources. The other plugins use `home-hero/vX.Y.Z`, `composer-autocollapse/vX.Y.Z` and `antigravity-weather/vX.Y.Z` so each version moves on its own. See [releasing](docs/releasing.md).
+Each plugin has its own tag prefix, so each version moves on its own: `copilot-session-credits/vX.Y.Z`, `home-hero/vX.Y.Z`, `composer-autocollapse/vX.Y.Z` and `antigravity-weather/vX.Y.Z`. Credits releases up to v0.3.6 used bare `vX.Y.Z` tags. Those tags stay, and v0.3.7 also carries a matching bare `v0.3.7` tag so older installs keep updating. See [releasing](docs/releasing.md).
 
 ## Privacy
 

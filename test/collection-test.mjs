@@ -57,12 +57,27 @@ for (const entry of index.plugins) {
   }
 }
 
-// Release namespaces: credits owns the unprefixed vX.Y.Z tags; new plugins
-// release under their own prefixed tags, so their versions stay independent.
+// Release namespaces: every plugin releases under its own prefixed tag
+// (<plugin id>/vX.Y.Z), so their versions stay independent. Older credits
+// releases keep their bare vX.Y.Z tags; those are never moved or deleted.
 const credits = read('./packages/bb-plugin-copilot-session-credits/package.json');
 assert.equal(credits.version, read('./package.json').version, 'credits package shares the root Pi companion version');
 const rootManifest = read('./package.json');
 assert.deepEqual(rootManifest.pi.extensions, ['./packages/bb-plugin-copilot-session-credits/collector/extension.ts']);
+
+// The Pi command the plugin shows, and every credits install command in the
+// READMEs, must name the current prefixed tag, never a bare vX.Y.Z.
+const creditsTag = `copilot-session-credits/v${credits.version}`;
+const repoSource = 'git:https://github.com/lalitjeevanrao/bb-plugins.git@';
+const { piInstallCommand } = await import('../packages/bb-plugin-copilot-session-credits/setup-copy.mjs');
+assert.equal(piInstallCommand, `pi install ${repoSource}${creditsTag}`, 'Pi command names the current prefixed credits tag');
+for (const file of ['README.md', 'packages/bb-plugin-copilot-session-credits/README.md']) {
+  const text = readFileSync(join(root, file), 'utf8');
+  const commands = text.split('\n').filter(line => line.includes(repoSource) && /--plugin copilot-session-credits|^pi install /.test(line));
+  assert.ok(commands.length > 0, `${file} shows a credits install command`);
+  for (const line of commands) assert.ok(line.includes(`${repoSource}${creditsTag}`), `${file} names ${creditsTag}: ${line}`);
+  assert.doesNotMatch(text, /bb-plugins\.git@v\d/, `${file} has no bare-tag install command`);
+}
 // Each new plugin releases on its own schedule, so this check only requires a
 // parseable version and declared engines; exact versions live in release receipts.
 const SEMVER = /^\d+\.\d+\.\d+(-[0-9A-Za-z.-]+)?$/;

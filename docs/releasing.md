@@ -1,6 +1,6 @@
 # Release checklist
 
-The latest credits release is v0.3.6 (follows the v0.3.0 breaking canonical plugin ID rename). The implementation uses released BB APIs and requires no BB core feature approval. Copilot CLI works from the BB installation; Pi requires its separately installed companion and an authenticated Pi 1.5.0+ runtime.
+The latest credits release is `copilot-session-credits/v0.3.7` (follows the v0.3.0 breaking canonical plugin ID rename). The implementation uses released BB APIs and requires no BB core feature approval. Copilot CLI works from the BB installation; Pi requires its separately installed companion and an authenticated Pi 1.5.0+ runtime.
 
 ## Validate the source
 
@@ -11,7 +11,7 @@ The latest credits release is v0.3.6 (follows the v0.3.0 breaking canonical plug
 
 ## Publish the Git release
 
-Destination: public `lalitjeevanrao/bb-plugins` (renamed from `copilot-session-credits`; old URLs redirect); root Pi package and `packages/bb-plugin-copilot-session-credits` share one version (currently v0.3.6). Credits keep the unprefixed `vX.Y.Z` tags, so existing pinned sources keep resolving to the same commits after the repository rename. Leave npm `private: true`; no npm/PyPI publication is needed.
+Destination: public `lalitjeevanrao/bb-plugins` (renamed from `copilot-session-credits`; old URLs redirect); root Pi package and `packages/bb-plugin-copilot-session-credits` share one version (currently 0.3.7). Credits releases are tagged `copilot-session-credits/vX.Y.Z`. The older bare `vX.Y.Z` tags (v0.2.0 to v0.3.6) stay where they are, so existing pinned sources keep resolving to the same commits after the repository rename. Leave npm `private: true`; no npm/PyPI publication is needed.
 
 Release from `main`, which contains the public history. Never merge or push the private `implementation/monorepo` branch: it contains historical screenshots excluded from publication. Exclude dependencies, build output and local review artifacts.
 
@@ -24,11 +24,12 @@ After publication, verify public access, CI and fresh installation from both com
 The repository hosts three plugins. Each package stands alone with its own lockfile, tests and version; the root `package.json` only coordinates checks and carries the credits/Pi version.
 
 1. Rename and push in this order: rename the GitHub repository, update `origin`, confirm both the old and new URLs resolve the recorded credits tags to their existing commits, push the reviewed branch, open the PR, merge after CI, then tag.
-2. Credits releases keep unprefixed tags: `v0.3.1`, `v0.3.2`, and the root Pi package always matches the credits package version. The collection check in `test/collection-test.mjs` fails when they drift.
-3. Home Hero, Composer Auto-collapse and Antigravity Weather use prefixed tags: `home-hero/v0.1.6`, `composer-autocollapse/v0.1.1`, `antigravity-weather/v0.1.0`. Bump only the package that changed. A prefixed tag must never be parsed as a credits version.
+2. Credits releases use `copilot-session-credits/vX.Y.Z`, for example `copilot-session-credits/v0.3.7`. The root Pi package always matches the credits package version, and the Pi install command and the READMEs name the current prefixed tag. The collection check in `test/collection-test.mjs` fails when they drift.
+3. Home Hero, Composer Auto-collapse and Antigravity Weather use prefixed tags: `home-hero/v0.1.6`, `composer-autocollapse/v0.1.1`, `antigravity-weather/v0.1.0`. Bump only the package that changed. Always use the plugin id as the prefix; never `bb-plugin-<id>/vX.Y.Z`. When both forms exist, `bb plugin publish --check` follows the long form and ignores a newer plugin-id tag.
 4. Both new plugins declare their BB and plugin SDK engines; the exact tested floors are recorded in each release receipt. The collection check only requires a valid version and declared engines, so a package can ship a patch release without touching the root test. CI installs the tested `bb-app` host (0.49.0 today), which keeps those floors exercised.
-5. Verify each tag from a clean machine: `bb plugin install git:https://github.com/lalitjeevanrao/bb-plugins.git@home-hero/v0.1.6 --plugin home-hero` (and the matching command for each other plugin), then confirm the plugin builds, loads and its settings page opens.
+5. Verify each tag from a clean machine: `bb plugin install git:https://github.com/lalitjeevanrao/bb-plugins.git@home-hero/v0.1.6 --plugin home-hero` (and the matching command for each other plugin, for credits `...@copilot-session-credits/v0.3.7 --plugin copilot-session-credits`), then confirm the plugin builds, loads and its settings page opens.
 6. Release notes describe the plugin that changed. Do not retag a release; publish a new patch instead.
+7. Compatibility tag for credits. BB saves the tag prefix when a plugin is installed, so an install made from the old bare-tag source only follows bare `vX.Y.Z` tags and would stay on its current version if only the prefixed tag were published. Until Lalit says to stop, tag each credits release twice on the same commit: `copilot-session-credits/vX.Y.Z` (the release; the marketplace crawler reads it) and `vX.Y.Z` (a copy for installs that follow bare tags). Push both together, only after Lalit's OK. Never delete, move or retag either one.
 
 ## Submit to BB Community
 
