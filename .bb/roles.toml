@@ -12,13 +12,13 @@ reasoning = "high"
 # Implementation worker: deep reasoning for scoped, test-backed changes in an isolated worktree.
 [roles.builder]
 what = "Builds one issue in a worktree, commits, never pushes."
-provider = "antigravity-cli"
-model = "gemini-4-neon"
+provider = "pi"  # Owner, 2026-12-07: same models as the trading repo (#39).
+model = "zai/glm-5.3"  # Owner, 2026-12-07: same models as the trading repo (#39).
 reasoning = "high"
 
 # Independent verifier: separate model family and fresh thread for diff review, checks, and mutation testing.
 [roles.reviewer]
 what = "Fresh thread. Reads the diff, runs checks, breaks each new test once. One verdict. Never edits."
-provider = "codex"
-model = "gpt-6.1-sol"
-reasoning = "medium"
+provider = "pi"  # Owner, 2026-12-07: same models as the trading repo (#39).
+model = "openai/gpt-6.1-sol"  # Owner, 2026-12-07: same models as the trading repo (#39).
+reasoning = "high"  # Owner, 2026-12-07: same models as the trading repo (#39).
