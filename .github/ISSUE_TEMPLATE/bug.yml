@@ -16,6 +16,7 @@ body:
         - copilot-session-credits
         - home-hero
         - composer-autocollapse
+        - antigravity-weather
         - Repo / multiple
     validations:
       required: true

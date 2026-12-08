@@ -48,5 +48,10 @@
     "name": "plugin:composer-autocollapse",
     "color": "006b75",
     "description": "Composer Auto-collapse plugin"
+  },
+  {
+    "name": "plugin:antigravity-weather",
+    "color": "0e8a16",
+    "description": "Antigravity Weather plugin"
   }
 ]

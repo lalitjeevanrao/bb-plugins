@@ -26,7 +26,8 @@
     "build": "npm --prefix packages/bb-plugin-copilot-session-credits run build",
     "check:home-hero": "npm --prefix packages/bb-plugin-home-hero run typecheck && npm --prefix packages/bb-plugin-home-hero test && npm --prefix packages/bb-plugin-home-hero run build",
     "check:composer-autocollapse": "npm --prefix packages/bb-plugin-composer-autocollapse run typecheck && npm --prefix packages/bb-plugin-composer-autocollapse test && npm --prefix packages/bb-plugin-composer-autocollapse run build",
-    "check": "npm run test:collection && npm test && npm run check:home-hero && npm run check:composer-autocollapse",
+    "check:antigravity-weather": "npm --prefix packages/bb-plugin-antigravity-weather run typecheck && npm --prefix packages/bb-plugin-antigravity-weather test && npm --prefix packages/bb-plugin-antigravity-weather run build",
+    "check": "npm run test:collection && npm test && npm run check:home-hero && npm run check:composer-autocollapse && npm run check:antigravity-weather",
     "test:docs": "node test/docs-links-test.mjs"
   },
   "author": "Lalit Rao",
