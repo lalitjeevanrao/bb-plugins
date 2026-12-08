@@ -11,7 +11,7 @@ Not affiliated with or endorsed by Google. "Antigravity" here only describes the
 Requires **BB 0.49.0+**. Tested on macOS.
 
 ```sh
-bb plugin install git:https://github.com/lalitjeevanrao/bb-plugins.git@antigravity-weather/v0.1.1 --plugin antigravity-weather
+bb plugin install git:https://github.com/lalitjeevanrao/bb-plugins.git@antigravity-weather/v0.1.2 --plugin antigravity-weather
 ```
 
 From a clone: `bb plugin install .` inside this directory.

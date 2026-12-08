@@ -1,6 +1,6 @@
 {
   "name": "bb-plugin-copilot-session-credits",
-  "version": "0.3.7",
+  "version": "0.3.8",
   "license": "MIT",
   "keywords": [
     "bb-plugin",
@@ -23,6 +23,13 @@
     "app": "./app.tsx",
     "host": "./host.ts",
     "skills": []
+  },
+  "bbMarketplace": {
+    "category": "token-usage-and-limits",
+    "screenshots": [
+      "./docs/screenshots/copilot-cli.png",
+      "./docs/screenshots/pi-copilot.png"
+    ]
   },
   "dependencies": {
     "zod": "^4.6.5"

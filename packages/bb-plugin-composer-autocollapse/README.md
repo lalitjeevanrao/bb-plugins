@@ -9,7 +9,7 @@ Collapses BB's prompt box when you click outside it or leave it idle, and keeps 
 Requires **BB 0.49.0+**. Tested on macOS.
 
 ```sh
-bb plugin install git:https://github.com/lalitjeevanrao/bb-plugins.git@composer-autocollapse/v0.1.1 --plugin composer-autocollapse
+bb plugin install git:https://github.com/lalitjeevanrao/bb-plugins.git@composer-autocollapse/v0.1.2 --plugin composer-autocollapse
 ```
 
 From a clone: `bb plugin install .` inside this directory.

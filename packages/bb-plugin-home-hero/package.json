@@ -1,6 +1,6 @@
 {
   "name": "bb-plugin-home-hero",
-  "version": "0.1.6",
+  "version": "0.1.7",
   "license": "MIT",
   "private": true,
   "type": "module",
@@ -24,6 +24,13 @@
     "server": "./server.ts",
     "app": "./app.tsx",
     "skills": []
+  },
+  "bbMarketplace": {
+    "category": "themes-and-appearance",
+    "screenshots": [
+      "./docs/screenshots/home-hero.png",
+      "./docs/screenshots/home-hero-settings.png"
+    ]
   },
   "dependencies": {
     "@get-bb/plugin-sdk": "0.6.132",

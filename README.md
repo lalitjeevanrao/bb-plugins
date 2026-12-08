@@ -4,7 +4,7 @@ Four BB plugins, one repository, released independently.
 
 | Plugin | What it does | Screenshots |
 | --- | --- | --- |
-| [Copilot session credits](packages/bb-plugin-copilot-session-credits/README.md) | GitHub Copilot AI Credits for the current thread, beside the context indicator | [Copilot CLI](docs/screenshots/copilot-cli.png) · [Pi](docs/screenshots/pi-copilot.png) |
+| [Copilot session credits](packages/bb-plugin-copilot-session-credits/README.md) | GitHub Copilot AI Credits for the current thread, beside the context indicator | [Copilot CLI](packages/bb-plugin-copilot-session-credits/docs/screenshots/copilot-cli.png) · [Pi](packages/bb-plugin-copilot-session-credits/docs/screenshots/pi-copilot.png) |
 | [Home Hero](packages/bb-plugin-home-hero/README.md) | Time-of-day greeting and an optional uploaded icon at the top of the home screen | [Home Hero](packages/bb-plugin-home-hero/docs/screenshots/home-hero.png) |
 | [Composer Auto-collapse](packages/bb-plugin-composer-autocollapse/README.md) | Collapses an unused prompt box on focus-out or after idle time, without losing the draft | [Settings](packages/bb-plugin-composer-autocollapse/docs/screenshots/settings.png) |
 | [Antigravity Weather](packages/bb-plugin-antigravity-weather/README.md) | Antigravity-style seasonal weather around the prompt box: snow that piles up, rain, blossoms and five more | [Snow](packages/bb-plugin-antigravity-weather/docs/screenshots/snow.jpg) · [Hide pill](packages/bb-plugin-antigravity-weather/docs/screenshots/hide-pill.jpg) |
@@ -13,19 +13,19 @@ Four BB plugins, one repository, released independently.
 
 Requires **BB 0.49.0+** for Home Hero, Composer Auto-collapse and Antigravity Weather, **BB 0.48.1+** for Copilot session credits. Tested on macOS.
 
-Copilot commands below use the latest published tag, `copilot-session-credits/v0.3.7`.
+Copilot commands below use the latest published tag, `copilot-session-credits/v0.3.8`.
 ```sh
 # Copilot session credits (also needs Pi 1.5.0+ for Pi coverage)
-bb plugin install git:https://github.com/lalitjeevanrao/bb-plugins.git@copilot-session-credits/v0.3.7 --plugin copilot-session-credits
+bb plugin install git:https://github.com/lalitjeevanrao/bb-plugins.git@copilot-session-credits/v0.3.8 --plugin copilot-session-credits
 
 # Home Hero
-bb plugin install git:https://github.com/lalitjeevanrao/bb-plugins.git@home-hero/v0.1.6 --plugin home-hero
+bb plugin install git:https://github.com/lalitjeevanrao/bb-plugins.git@home-hero/v0.1.7 --plugin home-hero
 
 # Composer Auto-collapse
-bb plugin install git:https://github.com/lalitjeevanrao/bb-plugins.git@composer-autocollapse/v0.1.1 --plugin composer-autocollapse
+bb plugin install git:https://github.com/lalitjeevanrao/bb-plugins.git@composer-autocollapse/v0.1.2 --plugin composer-autocollapse
 
 # Antigravity Weather
-bb plugin install git:https://github.com/lalitjeevanrao/bb-plugins.git@antigravity-weather/v0.1.1 --plugin antigravity-weather
+bb plugin install git:https://github.com/lalitjeevanrao/bb-plugins.git@antigravity-weather/v0.1.2 --plugin antigravity-weather
 ```
 
 Each plugin installs on its own: pick only the ones you want, and update or remove them separately. Use `bb plugin remove <id>` to uninstall.

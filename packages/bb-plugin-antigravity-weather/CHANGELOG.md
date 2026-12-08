@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.1.2
+
+- Store overview opens with a line saying the plugin is inspired by the Antigravity IDE (#49).
+
 ## 0.1.1
 
 - Big snowflakes and ice crystals are 1 px smaller across (#47).
