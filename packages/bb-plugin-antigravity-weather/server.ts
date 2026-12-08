@@ -1,6 +1,6 @@
 import type { BbPluginApi } from "@get-bb/plugin-sdk";
 import { rpcContract, settingsSchema, stateSchema } from "./contract";
-import { DEFAULTS, EFFECT_CHOICES, INTENSITIES, updateHidden } from "./policy.mjs";
+import { DEFAULTS, EFFECT_CHOICES, INTENSITIES, createSerial, updateHidden } from "./policy.mjs";
 
 const HIDDEN_KEY = "hidden-threads";
 
@@ -45,10 +45,12 @@ export default function plugin(bb: BbPluginApi) {
 
   const hidden = async (): Promise<string[]> => updateHidden(await bb.storage.kv.get<unknown>(HIDDEN_KEY), "", false);
   const state = async () => stateSchema.parse({ settings: settingsSchema.parse(await settings.get()), hiddenThreads: await hidden() });
-  const setHidden = async (threadId: string, on: boolean) => {
+  // One read-change-write at a time, so two viewers saving at once cannot drop each other's choice.
+  const serial = createSerial();
+  const setHidden = (threadId: string, on: boolean) => serial(async () => {
     await bb.storage.kv.set(HIDDEN_KEY, updateHidden(await hidden(), threadId, on));
     return state();
-  };
+  });
 
   bb.rpc.register(rpcContract, {
     getState: state,

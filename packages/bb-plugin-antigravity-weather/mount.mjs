@@ -179,6 +179,7 @@ function createScene(root, env) {
     const want = particleCount(skyWidth(), effect.per1000, intensity);
     while (particles.length > want) particles.pop();
     while (particles.length < want) particles.push(spawn(true));
+    host.dataset.particles = String(particles.length);
   };
 
   /** Re-read size, corner radius and theme, apply settings; rebuild only what changed. */
@@ -211,11 +212,13 @@ function createScene(root, env) {
       skyCtx?.setTransform(scale, 0, 0, scale, 0, 0);
       if (widthChanged) { cap = createCap(width, random); rests = rests.filter(r => r.x <= PAD + width); }
     }
-    if (effectChanged || (sizeChanged && effect.motion !== 'fall')) fillParticles(true);
-    else if (sizeChanged || intensity !== settings.intensity) { intensity = settings.intensity; fillParticles(false); }
+    // Set intensity first: fillParticles counts with it.
+    const intensityChanged = intensity !== settings.intensity;
     intensity = settings.intensity;
+    if (effectChanged || (sizeChanged && effect.motion !== 'fall')) fillParticles(true);
+    else if (sizeChanged || intensityChanged) fillParticles(false);
     if (sizeChanged || themeChanged || effectChanged || glowOn !== settings.glow) { glowOn = settings.glow; drawCorners(); }
-    return sizeChanged || themeChanged || effectChanged;
+    return sizeChanged || themeChanged || effectChanged || intensityChanged;
   };
 
   const land = (p, y) => {
@@ -302,7 +305,8 @@ function createScene(root, env) {
       effect.draw(skyCtx, p, light, alpha, t);
     }
     for (const rest of rests) {
-      const alpha = Math.min(1, Math.min(rest.age / 0.3, (rest.life - rest.age) / (rest.life * 0.3)));
+      // Still pictures keep their rests forever (life Infinity), so they stay fully drawn.
+      const alpha = Number.isFinite(rest.life) ? Math.min(1, rest.age / 0.3, (rest.life - rest.age) / (rest.life * 0.3)) : 1;
       if (alpha > 0.01) effect.drawRest?.(skyCtx, rest, light, alpha);
     }
     if (effect.settle === 'cap') drawCap();
@@ -375,6 +379,7 @@ let activeDispose = null;
  *   random?: () => number,
  *   now?: () => Date,
  *   timeZone?: string,
+ *   pollMs?: number,
  * }} [options]
  * @returns {() => void}
  */
@@ -390,6 +395,7 @@ export function mountWeather({
   random = Math.random,
   now = () => new Date(),
   timeZone = localTimeZone(),
+  pollMs = SETTINGS_POLL_MS,
 } = {}) {
   activeDispose?.();
   const view = doc.defaultView;
@@ -405,6 +411,10 @@ export function mountWeather({
   let pageHidden = null;
   /** Local choices the server has not confirmed yet, so a stale poll cannot undo a click. */
   const pending = new Map();
+  /** Bumped on every click; an answer from before the latest click is stale. */
+  let version = 0;
+  let saving = 0;
+  let writes = Promise.resolve();
   let disposed = false;
   let frame = null;
   let last = 0;
@@ -418,7 +428,7 @@ export function mountWeather({
     const path = pathOf();
     const threadId = threadIdFromPath(path);
     if (!threadId) return pageHidden === path;
-    return pending.has(threadId) ? pending.get(threadId) : hiddenSet.has(threadId);
+    return pending.has(threadId) ? pending.get(threadId).hide : hiddenSet.has(threadId);
   };
 
   const env = {
@@ -432,11 +442,18 @@ export function mountWeather({
         scan();
         return;
       }
-      pending.set(threadId, hide);
+      const mine = ++version;
+      pending.set(threadId, { hide, version: mine });
       scan();
-      Promise.resolve()
-        .then(() => setThreadHidden(threadId, hide))
-        .then(value => { pending.delete(threadId); if (value) applyState(value); }, () => { pending.delete(threadId); scan(); });
+      // Saves run one at a time, in click order, so the server ends on the last click.
+      saving += 1;
+      const done = ok => value => {
+        saving -= 1;
+        if (pending.get(threadId)?.version === mine) pending.delete(threadId);
+        if (mine !== version) return; // a newer click owns the outcome
+        if (ok && value) applyState(value); else if (!ok) refresh(); else scan();
+      };
+      writes = writes.then(() => setThreadHidden(threadId, hide)).then(done(true), done(false));
     },
     relayout: scene => { if (!disposed && scene.layout(settings, currentEffect()) && stillOnly() && !scene.hidden) scene.settle(); },
   };
@@ -487,13 +504,20 @@ export function mountWeather({
     hiddenSet = new Set(hiddenThreads);
     scan();
   };
-  const refresh = () => { Promise.resolve().then(fetchState).then(applyState, () => {}); };
-  // Coming back to the window re-reads state, so changes made elsewhere show up at once.
-  const onWake = () => { if (doc.visibilityState !== 'hidden') refresh(); };
+  const refresh = () => {
+    const asked = version;
+    Promise.resolve().then(fetchState).then(value => {
+      // Drop a read that a click overtook, or that may predate a save still in flight.
+      if (asked === version && saving === 0) applyState(value);
+    }, () => {});
+  };
+  const awake = () => doc.visibilityState !== 'hidden';
+  // Hidden tabs neither scan nor poll; coming back re-reads state and rescans at once.
+  const onWake = () => { if (awake()) { scan(); refresh(); } };
   const onMotionChange = () => { clearScenes(); scan(); };
 
-  const scanTimer = setInterval(scan, SCAN_MS);
-  const stateTimer = setInterval(refresh, SETTINGS_POLL_MS);
+  const scanTimer = setInterval(() => { if (awake()) scan(); }, SCAN_MS);
+  const stateTimer = setInterval(() => { if (awake()) refresh(); }, pollMs);
   doc.addEventListener('visibilitychange', onWake);
   view?.addEventListener?.('focus', onWake);
   motionQuery?.addEventListener?.('change', onMotionChange);

@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { JSDOM, VirtualConsole } from 'jsdom';
-import { CAP, DEFAULTS, EFFECT_IDS, capLimit, cornerDrop, createCap, deposit, isLightBackground, melt, normalizeSettings, parseRgb, particleCount, snowPalette, threadIdFromPath, updateHidden } from '../policy.mjs';
+import { CAP, DEFAULTS, EFFECT_IDS, capLimit, cornerDrop, createCap, deposit, isLightBackground, melt, normalizeSettings, parseRgb, particleCount, snowPalette, threadIdFromPath, updateHidden, createSerial } from '../policy.mjs';
 import { EFFECTS, FLAKE_MIX, flakeKind, spawnFlake } from '../effects.mjs';
 import { autoEffect, climateFor } from '../seasons.mjs';
 import { HOST_ATTR, callRpc, mountWeather, normalizeState, visibleComposers } from '../mount.mjs';
@@ -408,15 +408,25 @@ test('mount: a composer that appears later gets snow on the next scan', async ()
   dispose();
 });
 
-test('mount: disposal removes every node and stops scanning', async () => {
+test('mount: disposal removes every node and stops scanning and polling', async () => {
   const window = dom();
-  const dispose = mount(window);
-  await settle();
+  let scans = 0;
+  let reads = 0;
+  const dispose = mount(window, state(), {
+    pollMs: 50,
+    hasLayout: () => { scans += 1; return true; },
+    fetchState: async () => { reads += 1; return state(); },
+  });
+  await settle(120);
   assert.equal(hosts(window).length, 1);
+  assert.ok(reads >= 2, 'polls while mounted');
   dispose();
   assert.equal(hosts(window).length, 0);
+  const [scansAtDispose, readsAtDispose] = [scans, reads];
   await settle(SCAN_WAIT);
-  assert.equal(hosts(window).length, 0, 'no scan after disposal');
+  assert.equal(hosts(window).length, 0, 'no scene after disposal');
+  assert.equal(scans, scansAtDispose, 'no scan after disposal');
+  assert.equal(reads, readsAtDispose, 'no poll after disposal');
 });
 
 test('mount: abort signal disposes, and mounting twice keeps one layer', async () => {
@@ -493,6 +503,124 @@ test('callRpc unwraps the HTTP RPC envelope and posts to this plugin', async () 
   assert.equal(body, '{"threadId":"thr_abc123"}');
   assert.deepEqual(value, { hiddenThreads: ['thr_abc123'] });
   await assert.rejects(callRpc('getState', null, async () => ({ ok: false, status: 500 })), /getState failed: 500/);
+});
+
+
+// ---- review fixes (PR #42) ------------------------------------------------
+
+const deferred = () => { let resolve, reject; const promise = new Promise((a, b) => { resolve = a; reject = b; }); return { promise, resolve, reject }; };
+
+test('serial: two concurrent read-change-writes keep both changes', async () => {
+  let stored = [];
+  const kv = { get: async () => { await settle(5); return stored; }, set: async v => { await settle(5); stored = v; } };
+  const save = (id, on) => async () => { const list = await kv.get(); await kv.set(updateHidden(list, id, on)); return stored; };
+  const serial = createSerial();
+  await Promise.all([serial(save('thr_aaaa1111', true)), serial(save('thr_bbbb2222', true))]);
+  assert.deepEqual([...stored].sort(), ['thr_aaaa1111', 'thr_bbbb2222']);
+  const failing = serial(async () => { throw new Error('boom'); });
+  await assert.rejects(failing, /boom/);
+  assert.equal(await serial(async () => 'next'), 'next', 'a failed job does not block the queue');
+});
+
+test('mount: a poll that started before Hide cannot bring snow back', async () => {
+  const window = dom();
+  const reads = [];
+  const dispose = mount(window, state(), { fetchState: () => { const d = deferred(); reads.push(d); return d.promise; } });
+  await settle();
+  hover(window, true);
+  pill(window).click();
+  await settle();
+  assert.equal(sky(window).style.display, 'none');
+  for (const read of reads) read.resolve(state()); // old answers: not hidden
+  await settle();
+  assert.equal(sky(window).style.display, 'none', 'a stale read is dropped');
+  dispose();
+});
+
+test('mount: saves run in click order and an older answer does not undo a newer click', async () => {
+  const window = dom();
+  const saves = [];
+  const dispose = mount(window, state(), { setThreadHidden: (threadId, hidden) => { const d = deferred(); saves.push({ hidden, d }); return d.promise; } });
+  await settle();
+  hover(window, true);
+  pill(window).click(); // hide
+  await settle();
+  pill(window).click(); // show again before the first save answers
+  await settle();
+  assert.equal(saves.length, 1, 'the second save waits for the first');
+  saves[0].d.resolve(state(SNOW, ['thr_abc123']));
+  await settle();
+  assert.equal(sky(window).style.display, '', 'the hide answer does not undo the newer Show');
+  assert.equal(saves.length, 2);
+  assert.equal(saves[1].hidden, false);
+  saves[1].d.resolve(state());
+  await settle();
+  assert.equal(sky(window).style.display, '');
+  dispose();
+});
+
+test('mount: Heavy fills the sky with Heavy counts at once, and a change repaints a still picture', async () => {
+  const { ctx, calls } = fakeCanvas();
+  const window = dom({ canvas: ctx });
+  const root = window.document.querySelector('[class*="group/promptbox"]');
+  Object.defineProperty(root, 'offsetWidth', { value: 640 });
+  Object.defineProperty(root, 'offsetHeight', { value: 96 });
+  let current = state({ ...SNOW, effect: 'rain', intensity: 'heavy' });
+  const dispose = mount(window, current, { fetchState: async () => current });
+  await settle();
+  const host = hosts(window)[0];
+  const heavy = Number(host.dataset.particles);
+  current = state({ ...SNOW, effect: 'rain', intensity: 'light' });
+  const before = calls.length;
+  window.document.dispatchEvent(new window.Event('visibilitychange'));
+  await settle();
+  const light = Number(host.dataset.particles);
+  assert.ok(light > 0 && heavy >= light * 3, `heavy ${heavy} is about 4× light ${light}`);
+  assert.ok(calls.length > before, 'the still picture is redrawn for the new intensity');
+  dispose();
+});
+
+test('mount: a still picture keeps its settled petals, leaves and raindrops', async () => {
+  for (const effect of ['blossoms', 'leaves', 'rain']) {
+    const { ctx, calls } = fakeCanvas();
+    const window = dom({ canvas: ctx });
+    const root = window.document.querySelector('[class*="group/promptbox"]');
+    Object.defineProperty(root, 'offsetWidth', { value: 640 });
+    Object.defineProperty(root, 'offsetHeight', { value: 96 });
+    let rested = 0;
+    const real = EFFECTS[effect].drawRest;
+    EFFECTS[effect].drawRest = (...args) => { rested += 1; return real(...args); };
+    const dispose = mount(window, state({ ...SNOW, effect }));
+    await settle();
+    EFFECTS[effect].drawRest = real;
+    assert.ok(rested > 0, `${effect}: settled items are drawn`);
+    assert.ok(calls.length > 0);
+    dispose();
+  }
+});
+
+test('mount: a hidden tab neither scans nor polls, and catches up on return', async () => {
+  const window = dom({ composers: 0 });
+  let reads = 0;
+  let visibility = 'visible';
+  Object.defineProperty(window.document, 'visibilityState', { get: () => visibility, configurable: true });
+  const dispose = mount(window, state(), { pollMs: 50, fetchState: async () => { reads += 1; return state(); } });
+  await settle(120);
+  assert.ok(reads >= 2, 'polls while visible');
+  visibility = 'hidden';
+  const root = window.document.createElement('div');
+  root.className = 'group/promptbox relative';
+  window.document.body.append(root);
+  const readsBefore = reads;
+  await settle(SCAN_WAIT);
+  assert.equal(hosts(window).length, 0, 'no scan while hidden');
+  assert.equal(reads, readsBefore, 'no poll while hidden');
+  visibility = 'visible';
+  window.document.dispatchEvent(new window.Event('visibilitychange'));
+  await settle();
+  assert.equal(hosts(window).length, 1, 'returning scans at once');
+  assert.ok(reads > readsBefore, 'returning re-reads state');
+  dispose();
 });
 
 const results = [];

@@ -119,3 +119,16 @@ export function snowPalette(background) {
     ? { light: true, flake: '148, 163, 184', cap: 'rgba(241, 245, 249, 0.98)', capEdge: 'rgba(100, 116, 139, 0.45)', frost: '148, 163, 184' }
     : { light: false, flake: '255, 255, 255', cap: 'rgba(244, 247, 251, 0.96)', capEdge: 'rgba(255, 255, 255, 0.35)', frost: '226, 232, 240' };
 }
+
+/**
+ * Run async jobs one at a time, in call order. A failed job does not stop the next one.
+ * @returns {<T>(job: () => Promise<T>) => Promise<T>}
+ */
+export function createSerial() {
+  let queue = Promise.resolve();
+  return job => {
+    const run = queue.then(job);
+    queue = run.catch(() => undefined);
+    return run;
+  };
+}
