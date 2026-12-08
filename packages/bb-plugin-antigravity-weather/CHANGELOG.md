@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.1.1
+
+- Big snowflakes and ice crystals are 1 px smaller across (#47).
+
 ## 0.1.0
 
 - First release in the `bb-plugins` collection (#41).

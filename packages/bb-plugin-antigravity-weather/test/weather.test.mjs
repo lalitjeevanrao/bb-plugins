@@ -268,7 +268,9 @@ test('effects: the snow mix holds tiny dots, big circles and ice crystals', () =
   for (let i = 0; i < 600; i += 1) { const flake = spawnFlake(400, 0, random); seen[flake.kind].push(flake); }
   for (const kind of Object.keys(seen)) assert.ok(seen[kind].length > 40, `${kind} shows up`);
   assert.ok(Math.max(...seen.dot.map(f => f.r)) < Math.min(...seen.big.map(f => f.r)), 'dots are smaller than big circles');
-  assert.ok(Math.min(...seen.crystal.map(f => f.r)) > 2.5, 'crystals are large enough to see their arms');
+  assert.ok(Math.min(...seen.crystal.map(f => f.r)) >= 2.1, 'crystals are large enough to see their arms');
+  assert.ok(Math.max(...seen.big.map(f => f.r)) <= 2.3, 'big circles stay at most 4.6 px across');
+  assert.ok(Math.max(...seen.crystal.map(f => f.r)) <= 4.5, 'crystals stay at most 9 px across');
   assert.ok(Math.max(...seen.crystal.map(f => f.vy)) < 15, 'crystals drift down slowly');
 });
 

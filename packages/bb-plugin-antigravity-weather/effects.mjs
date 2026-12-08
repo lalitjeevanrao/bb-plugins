@@ -26,7 +26,7 @@ export function flakeKind(roll) {
 /** A fresh snowflake somewhere in [0, width) at height y. */
 export function spawnFlake(width, y, random = Math.random) {
   const kind = flakeKind(random());
-  const r = kind === 'dot' ? 0.5 + random() * 0.8 : kind === 'big' ? 1.6 + random() * 1.2 : 2.6 + random() * 2.4;
+  const r = kind === 'dot' ? 0.5 + random() * 0.8 : kind === 'big' ? 1.4 + random() * 0.9 : 2.1 + random() * 2.4;
   return {
     kind,
     x: random() * width,
