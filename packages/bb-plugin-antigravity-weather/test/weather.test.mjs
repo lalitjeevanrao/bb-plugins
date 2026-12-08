@@ -606,6 +606,64 @@ test('mount: disposal disposes each scene, not just its nodes', async () => {
   delete window.ResizeObserver;
 });
 
+test('mount: a confirmed Hide stays when a click in another thread is still saving', async () => {
+  const window = dom();
+  let path = '/threads/thr_aaa111';
+  const saves = [];
+  const dispose = mount(window, state(), {
+    currentPath: () => path,
+    setThreadHidden: (threadId, hidden) => { const d = deferred(); saves.push({ threadId, d }); return d.promise; },
+  });
+  const wake = async () => { window.document.dispatchEvent(new window.Event('visibilitychange')); await settle(); };
+  await settle();
+  hover(window, true);
+  pill(window).click(); // hide A
+  await settle();
+  path = '/threads/thr_bbb222';
+  await wake();
+  assert.equal(sky(window).style.display, '', 'B still shows the effect');
+  pill(window).click(); // hide B, queued behind A
+  await settle();
+  saves[0].d.resolve(state(SNOW, ['thr_aaa111'])); // A confirmed; B still saving
+  await settle();
+  path = '/threads/thr_aaa111';
+  await wake();
+  assert.equal(sky(window).style.display, 'none', 'A stays hidden');
+  dispose();
+});
+
+test('mount: a save that fails after disposal starts no new request', async () => {
+  const window = dom();
+  let reads = 0;
+  const saves = [];
+  const dispose = mount(window, state(), {
+    fetchState: async () => { reads += 1; return state(); },
+    setThreadHidden: () => { const d = deferred(); saves.push(d); return d.promise; },
+  });
+  await settle();
+  hover(window, true);
+  pill(window).click();
+  await settle();
+  const before = reads;
+  dispose();
+  saves[0].reject(new Error('offline'));
+  await settle(30);
+  assert.equal(reads, before, 'no read after disposal');
+});
+
+test('mount: a composer that loses its layout loses its effect', async () => {
+  const window = dom();
+  let visible = true;
+  const dispose = mount(window, state(), { hasLayout: () => visible });
+  await settle();
+  assert.equal(hosts(window).length, 1);
+  visible = false;
+  window.document.dispatchEvent(new window.Event('visibilitychange'));
+  await settle();
+  assert.equal(hosts(window).length, 0, 'the scene removes its own nodes');
+  dispose();
+});
+
 test('mount: saves run in click order and an older answer does not undo a newer click', async () => {
   const window = dom();
   const saves = [];

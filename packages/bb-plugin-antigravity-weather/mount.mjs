@@ -460,8 +460,10 @@ export function mountWeather({
       const done = ok => value => {
         saving -= 1;
         epoch += 1;
+        // The server confirmed this thread's choice: keep it even if a click elsewhere came later.
+        if (ok) { if (hide) hiddenSet.add(threadId); else hiddenSet.delete(threadId); }
         if (pending.get(threadId)?.version === mine) pending.delete(threadId);
-        if (mine !== version) return; // a newer click owns the outcome
+        if (mine !== version) { scan(); return; } // a newer click owns the rest
         if (ok && value) applyState(value); else if (!ok) refresh(); else scan();
       };
       writes = writes.then(() => setThreadHidden(threadId, hide)).then(done(true), done(false));
@@ -516,6 +518,7 @@ export function mountWeather({
     scan();
   };
   const refresh = () => {
+    if (disposed) return;
     const asked = epoch;
     Promise.resolve().then(fetchState).then(value => {
       // Drop a read that a click or a finished save overtook, or that may predate a save in flight.
