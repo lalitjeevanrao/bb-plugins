@@ -21,7 +21,7 @@ After publication, verify public access, CI and fresh installation from both com
 
 ## Collection releases
 
-The repository hosts three plugins. Each package stands alone with its own lockfile, tests and version; the root `package.json` only coordinates checks and carries the credits/Pi version.
+The repository hosts four plugins. Each package stands alone with its own lockfile, tests and version; the root `package.json` only coordinates checks and carries the credits/Pi version.
 
 1. Rename and push in this order: rename the GitHub repository, update `origin`, confirm both the old and new URLs resolve the recorded credits tags to their existing commits, push the reviewed branch, open the PR, merge after CI, then tag.
 2. Credits releases use `copilot-session-credits/vX.Y.Z`, for example `copilot-session-credits/v0.3.7`. The root Pi package always matches the credits package version, and the Pi install command and the READMEs name the current prefixed tag. The collection check in `test/collection-test.mjs` fails when they drift.
@@ -31,21 +31,11 @@ The repository hosts three plugins. Each package stands alone with its own lockf
 6. Release notes describe the plugin that changed. Do not retag a release; publish a new patch instead.
 7. Compatibility tag for credits. BB saves the tag prefix when a plugin is installed, so an install made from the old bare-tag source only follows bare `vX.Y.Z` tags and would stay on its current version if only the prefixed tag were published. Until Lalit says to stop, tag each credits release twice on the same commit: `copilot-session-credits/vX.Y.Z` (the release; the marketplace crawler reads it) and `vX.Y.Z` (a copy for installs that follow bare tags). Push both together, only after Lalit's OK. Never delete, move or retag either one.
 
-## Submit to BB Community
+## Marketplace listing
 
-Read the current `get-bb/marketplace` README, v2 schema, categories, icon rules and representative entries before submission. Check id availability and reserved ids.
+Listings are self-service. The BB marketplace crawler lists a plugin from this repository when the repository has the GitHub topic `bb-plugin` (set since 2026-12-08) and the package has a release tag in the form above. There is no marketplace PR to open.
 
-Prepare:
-
-- `entries/copilot-session-credits.json`: Copilot session credits; author Lalit Rao / lalitjeevanrao; category token-usage-and-limits; public Git source, subdir `packages/bb-plugin-copilot-session-credits`, range `^0.3.0`.
-- A square theme-aware coin icon under `icons/`, <=256 KB, named with the first eight SHA256 characters.
-- `overview/copilot-session-credits.md`, copied from PLUGIN_OVERVIEW.md, under 4000 characters with permitted Markdown and absolute HTTPS links.
-- Two or three actual installed-UI screenshots under `screenshots/copilot-session-credits/`, each >=1200 px wide and <=2 MiB. Reference every included image.
-
-The listing must disclose authenticated Copilot access, Pi's separate companion installation, Pi 1.5.0+, tested platform and partial coverage.
-
-Run `npm ci --ignore-scripts`, `npm run build`, `npm test`, `npm run gate:v1`, and `npm run check`. The final check resolves public sources and therefore needs the release to exist. Commit only entry/icon/overview/referenced screenshots. Open the marketplace PR with source/range, validation, requirements, screenshot descriptions and overview provenance. Report the PR URL and state accurately; submission is complete when opened and validated, while listing availability requires maintainer merge.
-
-Use PR title **Add plugin entry: copilot-session-credits**. Include the immutable v0.3.3 tag and its exact released commit once known; do not submit invented provenance. The listing hook is **Track reported GitHub Copilot credit usage for each BB thread.** Keep the Pi partial-coverage caveat. Open the overview with source/coverage differences rather than repeating this hook.
-
-The PR body must disclose that BB plugins run with full trust/user permissions and state the factual data boundary: thread/provider identity, Copilot CLI usage checkpoints and Pi usage receipts/status; no prompt, response or credential collection and no analytics endpoint. Disclose the bounded local CLI log-tail read described in SECURITY.md. Validate against the current marketplace schema and range `^0.3.0` after the tag is published.
+1. Before tagging, run `bb plugin publish --check` in the package directory. It must show the plugin-id tag prefix and no errors.
+2. The listing reads `bb.description`, `bbMarketplace` (category, screenshots) and `PLUGIN_OVERVIEW.md` from the tagged package. A package without its own category or screenshots keeps the ones from its earlier curated entry.
+3. About 30 minutes after the tag is pushed, confirm the listing in `https://getbb.app/marketplace/index/v1/report.json` under `github:lalitjeevanrao/bb-plugins/packages/<package dir>`.
+4. Screenshots and overview use neutral demo data only. Never include private threads, usage figures or machine paths.
