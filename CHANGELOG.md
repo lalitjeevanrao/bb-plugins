@@ -7,6 +7,10 @@
 - Composer Auto-collapse: focus-out and idle collapse that keeps drafts.
 - Home Hero and Composer Auto-collapse use `home-hero/` and `composer-autocollapse/` tag prefixes.
 
+## [0.3.8] — 2026-12-08
+
+- Store listing: credits set their own category (Token usage & limits) and screenshots, which moved into the plugin folder (#49).
+
 ## [0.3.7] — 2026-12-08
 
 - Release tags: credits now use `copilot-session-credits/vX.Y.Z`, the same style as the other plugins, so the BB marketplace can list the plugin from its own releases (#43).

@@ -1,3 +1,5 @@
+Inspired by the snow effect around the prompt box in the Antigravity IDE.
+
 Snow falls above the prompt box, piles up along its top edge and frosts its corners. The flakes are a mix of tiny dots, big soft flakes and six-armed ice crystals.
 
 ## What you get
