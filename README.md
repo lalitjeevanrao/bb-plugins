@@ -25,7 +25,7 @@ bb plugin install git:https://github.com/lalitjeevanrao/bb-plugins.git@home-hero
 bb plugin install git:https://github.com/lalitjeevanrao/bb-plugins.git@composer-autocollapse/v0.1.1 --plugin composer-autocollapse
 
 # Antigravity Weather
-bb plugin install git:https://github.com/lalitjeevanrao/bb-plugins.git@antigravity-weather/v0.1.0 --plugin antigravity-weather
+bb plugin install git:https://github.com/lalitjeevanrao/bb-plugins.git@antigravity-weather/v0.1.1 --plugin antigravity-weather
 ```
 
 Each plugin installs on its own: pick only the ones you want, and update or remove them separately. Use `bb plugin remove <id>` to uninstall.
