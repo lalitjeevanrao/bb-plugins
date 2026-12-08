@@ -14,6 +14,10 @@
     {
       "name": "composer-autocollapse",
       "source": "./packages/bb-plugin-composer-autocollapse"
+    },
+    {
+      "name": "antigravity-weather",
+      "source": "./packages/bb-plugin-antigravity-weather"
     }
   ]
 }
