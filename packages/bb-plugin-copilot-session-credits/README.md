@@ -8,6 +8,8 @@ GitHub Copilot AI Credits for the current BB thread, beside the context indicato
 
 Screenshots from live user QA. Amounts shown belong to those sessions, not a remaining subscription balance.
 
+Also in this collection: [Antigravity Weather](../bb-plugin-antigravity-weather/README.md) lets snow pile up on BB's prompt box, with rain, blossoms and other seasonal effects.
+
 ## Install
 
 Requires **BB 0.48.1+** and authenticated GitHub Copilot access. Tested on macOS.

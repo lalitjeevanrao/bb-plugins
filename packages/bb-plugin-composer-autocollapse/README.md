@@ -4,6 +4,8 @@ Collapses BB's prompt box when you click outside it or leave it idle, and keeps 
 
 ![Composer Auto-collapse settings](docs/screenshots/settings.png)
 
+Also in this collection: [Antigravity Weather](../bb-plugin-antigravity-weather/README.md) lets snow pile up on BB's prompt box, with rain, blossoms and other seasonal effects.
+
 ## Install
 
 Requires **BB 0.49.0+**. Tested on macOS.

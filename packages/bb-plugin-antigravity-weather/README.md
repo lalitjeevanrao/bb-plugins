@@ -4,7 +4,7 @@ Antigravity-style weather around BB's prompt box. Snow piles up on its top edge,
 
 Not affiliated with or endorsed by Google. "Antigravity" here only describes the look.
 
-![Snow piling up on the composer](docs/screenshots/snow.jpg)
+![Snow falling and piling up on the prompt box, then the Hide snow pill on hover](docs/demo.gif)
 
 ## Install
 
