@@ -2,6 +2,10 @@
 
 Collapses BB's prompt box when you click outside it or leave it idle, and keeps your draft exactly as it was.
 
+![Composer Auto-collapse: click away and the prompt box collapses, click it and the draft is still there](docs/demo.gif)
+
+The demo runs the plugin's own code on a sample page; BB's collapse button is played by a stand-in.
+
 ![Composer Auto-collapse settings](docs/screenshots/settings.png)
 
 Also in this collection: [Antigravity Weather](../bb-plugin-antigravity-weather/README.md) lets snow pile up on BB's prompt box, with rain, blossoms and other seasonal effects.

@@ -2,7 +2,9 @@
 
 A greeting at the top of BB's home screen, with an optional name and an optional icon you upload.
 
-![Home Hero greeting above the home composer](docs/screenshots/home-hero.png)
+![Home Hero: greetings type and fade in above the home prompt box](docs/demo.gif)
+
+The demo runs Home Hero's own code on a sample page with a made-up name.
 
 Each time you open Home, Home Hero picks a greeting from 30 English phrases and an entrance effect from 11 animations (including the classic typewriter). By default it keeps the split Palatino italic greeting and Georgia small-caps name; an optional setting rotates five local font stacks for the whole phrase.
 

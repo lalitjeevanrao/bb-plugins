@@ -2,7 +2,18 @@
 
 Four BB plugins, one repository, released independently.
 
-![Antigravity Weather: snow falling and piling up on BB's prompt box](packages/bb-plugin-antigravity-weather/docs/demo.gif)
+<table>
+  <tr>
+    <td width="50%"><a href="packages/bb-plugin-antigravity-weather/README.md"><img src="packages/bb-plugin-antigravity-weather/docs/demo.gif" alt="Antigravity Weather: snow falling and piling up on BB's prompt box"></a><br><b>Antigravity Weather</b>: snow piles up on your prompt box</td>
+    <td width="50%"><a href="packages/bb-plugin-home-hero/README.md"><img src="packages/bb-plugin-home-hero/docs/demo.gif" alt="Home Hero: a greeting types itself in above the home prompt box"></a><br><b>Home Hero</b>: a greeting on the home screen</td>
+  </tr>
+  <tr>
+    <td width="50%"><a href="packages/bb-plugin-composer-autocollapse/README.md"><img src="packages/bb-plugin-composer-autocollapse/docs/demo.gif" alt="Composer Auto-collapse: the prompt box collapses when you click away and opens again with the draft intact"></a><br><b>Composer Auto-collapse</b>: tidy prompt box, draft kept</td>
+    <td width="50%"><a href="packages/bb-plugin-copilot-session-credits/README.md"><img src="packages/bb-plugin-copilot-session-credits/docs/demo.gif" alt="Copilot Session Credits: the AIC counter goes up, then the details panel opens"></a><br><b>Copilot Session Credits</b>: AI Credits for this thread</td>
+  </tr>
+</table>
+
+The demos run each plugin's code on a sample page with made-up content.
 
 | Plugin | What it does | Screenshots |
 | --- | --- | --- |
