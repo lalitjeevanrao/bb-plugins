@@ -6,6 +6,8 @@ A greeting at the top of BB's home screen, with an optional name and an optional
 
 Each time you open Home, Home Hero picks a greeting from 30 English phrases and an entrance effect from 11 animations (including the classic typewriter). By default it keeps the split Palatino italic greeting and Georgia small-caps name; an optional setting rotates five local font stacks for the whole phrase.
 
+Also in this collection: [Antigravity Weather](../bb-plugin-antigravity-weather/README.md) lets snow pile up on BB's prompt box, with rain, blossoms and other seasonal effects.
+
 ## Install
 
 Requires **BB 0.49.0+**. Tested on macOS.

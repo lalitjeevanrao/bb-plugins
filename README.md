@@ -2,6 +2,8 @@
 
 Four BB plugins, one repository, released independently.
 
+![Antigravity Weather: snow falling and piling up on BB's prompt box](packages/bb-plugin-antigravity-weather/docs/demo.gif)
+
 | Plugin | What it does | Screenshots |
 | --- | --- | --- |
 | [Copilot session credits](packages/bb-plugin-copilot-session-credits/README.md) | GitHub Copilot AI Credits for the current thread, beside the context indicator | [Copilot CLI](packages/bb-plugin-copilot-session-credits/docs/screenshots/copilot-cli.png) · [Pi](packages/bb-plugin-copilot-session-credits/docs/screenshots/pi-copilot.png) |
