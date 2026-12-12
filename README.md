@@ -13,8 +13,6 @@ Four BB plugins, one repository, released independently.
   </tr>
 </table>
 
-The demos run each plugin's code on a sample page with made-up content.
-
 | Plugin | What it does | Screenshots |
 | --- | --- | --- |
 | [Copilot session credits](packages/bb-plugin-copilot-session-credits/README.md) | GitHub Copilot AI Credits for the current thread, beside the context indicator | [Copilot CLI](packages/bb-plugin-copilot-session-credits/docs/screenshots/copilot-cli.png) · [Pi](packages/bb-plugin-copilot-session-credits/docs/screenshots/pi-copilot.png) |
