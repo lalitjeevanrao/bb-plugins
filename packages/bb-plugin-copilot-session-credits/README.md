@@ -4,8 +4,6 @@ GitHub Copilot AI Credits for the current BB thread, beside the context indicato
 
 ![Copilot Session Credits: the AIC counter goes up, then the details panel opens](docs/demo.gif)
 
-The demo uses the plugin's own styles, amount format and panel text on a sample page. Amounts are made up.
-
 ![Copilot CLI showing 0.8235 AIC for the current BB thread](docs/screenshots/copilot-cli.png)
 
 ![Pi with GitHub Copilot showing 2.5768 AIC for the current BB thread](docs/screenshots/pi-copilot.png)
