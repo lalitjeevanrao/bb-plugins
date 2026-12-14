@@ -6,7 +6,6 @@ import { fileURLToPath } from 'node:url';
 
 import {
   FOOTER,
-  extractLinkedIssue,
   hasBareOwnerMention,
   labelsFromIssue,
   labelsFromPrFiles,
@@ -241,18 +240,6 @@ test('shouldSkipActor skips bots and repo owner but allows external contributors
   assert.equal(shouldSkipActor({ login: 'lalitjeevanrao', type: 'User', owner: 'lalitjeevanrao' }), true);
   assert.equal(shouldSkipActor({ login: 'LalitJeevanRao', type: 'User', owner: 'lalitjeevanrao' }), true);
   assert.equal(shouldSkipActor({ login: 'demo-user', type: 'User', owner: 'lalitjeevanrao' }), false);
-});
-
-test('extractLinkedIssue handles closing keywords, bare refs, comments, and blank PR template', () => {
-  assert.equal(extractLinkedIssue('Closes #26'), '26');
-  assert.equal(extractLinkedIssue('See #10\nFixes #26'), '26');
-  assert.equal(extractLinkedIssue('Related to (#42) in docs'), '42');
-  assert.equal(extractLinkedIssue('<!-- Closes #99 -->\nCloses #\n'), null);
-  assert.equal(extractLinkedIssue('```\nCloses #88\n```\nNo issue yet'), null);
-  assert.equal(extractLinkedIssue(''), null);
-
-  const prTemplate = readFileSync(join(ROOT, '.github/pull_request_template.md'), 'utf8');
-  assert.equal(extractLinkedIssue(prTemplate), null, 'unfilled PR template must not falsely match an issue');
 });
 
 test('labelsFromPrFiles maps changed package paths to plugin labels', () => {

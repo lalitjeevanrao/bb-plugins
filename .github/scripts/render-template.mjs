@@ -101,17 +101,6 @@ export function hasBareOwnerMention(text, ownerHandle = 'lalitjeevanrao') {
   return false;
 }
 
-export function extractLinkedIssue(prBody) {
-  if (!prBody || typeof prBody !== 'string') return null;
-  const cleaned = prBody
-    .replace(/<!--[\s\S]*?-->/g, '')
-    .replace(/```[\s\S]*?```/g, '');
-  const closingMatch = cleaned.match(/\b(?:close[sd]?|fix(?:e[sd])?|resolve[sd]?)\s+#(\d+)\b/i);
-  if (closingMatch) return closingMatch[1];
-  const bareMatch = cleaned.match(/(?:^|[\s(])#(\d+)\b/);
-  return bareMatch ? bareMatch[1] : null;
-}
-
 export function parseIssueFormFields(issueBody) {
   const fields = new Map();
   if (!issueBody || typeof issueBody !== 'string') return fields;
